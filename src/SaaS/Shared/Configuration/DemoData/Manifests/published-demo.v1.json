@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1",
+  "platformRoles": [
+    { "id": "demo-role-user", "name": "User" },
+    { "id": "demo-role-support", "name": "Support" },
+    { "id": "demo-role-admin", "name": "Admin" }
+  ],
+  "profiles": [
+    { "userId": "demo-user-001", "email": "user@demo.saas.local", "displayName": "Demo User", "platformRole": "User", "status": "Active", "showInLoginSelector": true, "selectorOrder": 1 },
+    { "userId": "demo-support-001", "email": "support@demo.saas.local", "displayName": "Demo Support", "platformRole": "Support", "status": "Active", "showInLoginSelector": true, "selectorOrder": 2 },
+    { "userId": "demo-admin-001", "email": "admin@demo.saas.local", "displayName": "Demo Admin", "platformRole": "Admin", "status": "Active", "showInLoginSelector": true, "selectorOrder": 3 },
+    { "userId": "demo-owner-001", "email": "owner@demo.saas.local", "displayName": "Demo Owner", "platformRole": "User", "status": "Active", "showInLoginSelector": false },
+    { "userId": "demo-inactive-001", "email": "inactive@demo.saas.local", "displayName": "Inactive Tenant User", "platformRole": "User", "status": "Active", "showInLoginSelector": false }
+  ],
+  "tenants": [
+    { "id": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201", "name": "Example Retail", "slug": "example-retail", "status": "Active", "createdAtUtc": "2026-04-04T00:00:00Z", "updatedAtUtc": "2026-04-04T00:00:00Z" },
+    { "id": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03202", "name": "SaaS Starter Demo", "slug": "starter-demo", "status": "Active", "createdAtUtc": "2026-04-04T00:00:00Z", "updatedAtUtc": "2026-04-04T00:00:00Z" },
+    { "id": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03203", "name": "Inactive Fixture", "slug": "inactive-fixture", "status": "Inactive", "createdAtUtc": "2026-04-04T00:00:00Z", "updatedAtUtc": "2026-04-04T00:00:00Z" }
+  ],
+  "memberships": [
+    { "id": "7f6388f2-b1c5-46d3-9a49-06ac1cfa1301", "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201", "userId": "demo-user-001", "role": "Member", "createdAtUtc": "2026-04-04T00:00:00Z" },
+    { "id": "7f6388f2-b1c5-46d3-9a49-06ac1cfa1305", "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03202", "userId": "demo-user-001", "role": "Admin", "createdAtUtc": "2026-04-04T00:00:00Z" },
+    { "id": "7f6388f2-b1c5-46d3-9a49-06ac1cfa1306", "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201", "userId": "demo-owner-001", "role": "Owner", "createdAtUtc": "2026-04-04T00:00:00Z" },
+    { "id": "7f6388f2-b1c5-46d3-9a49-06ac1cfa1304", "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03203", "userId": "demo-inactive-001", "role": "Member", "createdAtUtc": "2026-04-04T00:00:00Z" }
+  ],
+  "subscriptions": [
+    { "id": "68baad9e-8f63-4aaf-a351-743f6217a201", "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201", "provider": "Local", "externalCustomerId": null, "externalSubscriptionId": null, "planCode": "demo-pro", "status": "Active", "currentPeriodStartUtc": "2026-04-04T00:00:00Z", "currentPeriodEndUtc": "2036-04-04T00:00:00Z", "cancelAtPeriodEnd": false, "createdAtUtc": "2026-04-04T00:00:00Z", "updatedAtUtc": "2026-04-04T00:00:00Z" }
+  ]
+}

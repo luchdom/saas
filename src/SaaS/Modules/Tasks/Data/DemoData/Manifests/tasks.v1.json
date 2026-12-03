@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1",
+  "tasks": [
+    {
+      "id": "8b6f0f03-c2c3-48be-a279-6a9ad6e5f001",
+      "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201",
+      "title": "Document the modular monolith baseline",
+      "description": "Capture the reference architecture in repo docs and validation scripts.",
+      "status": "Todo",
+      "createdAtUtc": "2026-04-04T00:00:00Z",
+      "updatedAtUtc": "2026-04-04T00:00:00Z"
+    },
+    {
+      "id": "8b6f0f03-c2c3-48be-a279-6a9ad6e5f002",
+      "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201",
+      "title": "Add PostgreSQL readiness checks",
+      "description": "Ensure local bootstrap and readiness diagnostics confirm database availability.",
+      "status": "InProgress",
+      "createdAtUtc": "2026-04-04T00:00:00Z",
+      "updatedAtUtc": "2026-04-04T00:00:00Z"
+    },
+    {
+      "id": "8b6f0f03-c2c3-48be-a279-6a9ad6e5f003",
+      "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03202",
+      "title": "Deliver a reference Tasks vertical slice",
+      "description": "Use the Tasks module as the canonical example for future slices.",
+      "status": "Done",
+      "createdAtUtc": "2026-04-04T00:00:00Z",
+      "updatedAtUtc": "2026-04-04T00:00:00Z"
+    },
+    {
+      "id": "8b6f0f03-c2c3-48be-a279-6a9ad6e5f004",
+      "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03202",
+      "title": "Verify tenant-scoped task access",
+      "description": "Use a second tenant to prove API scoping and seed determinism.",
+      "status": "Todo",
+      "createdAtUtc": "2026-04-04T00:00:00Z",
+      "updatedAtUtc": "2026-04-04T00:00:00Z"
+    }
+  ]
+}

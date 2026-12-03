@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**\obj\codex\**;**\bin\codex\**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(MSBuildProjectName)' != 'CollectionExpressions.Analyzers'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)tools/CollectionExpressions.Analyzers/CollectionExpressions.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all"
+                      GlobalPropertiesToRemove="OutputPath;OutDir;PublishDir" />
+  </ItemGroup>
+</Project>

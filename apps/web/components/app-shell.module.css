@@ -1,0 +1,928 @@
+.shell {
+  --shell-text-3: #666e7e;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--aura-bg);
+  color: var(--aura-text);
+  font-family: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+}
+
+:global(html[data-aura-color-mode='dark']) .shell {
+  --shell-text-3: #8f97a7;
+}
+
+.shell[data-navigation='false'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell[data-assisted='true'] {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.stage {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1;
+  grid-template-rows: 56px minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.shell[data-navigation='false'] .stage {
+  grid-column: 1;
+}
+
+.shell[data-assisted='true'] .rail,
+.shell[data-assisted='true'] .stage {
+  grid-row: 2;
+}
+
+.rail {
+  display: flex;
+  grid-row: 1;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: 16px 0;
+  gap: 6px;
+  overflow: hidden;
+  background: var(--aura-surface);
+  border-right: 1px solid var(--aura-border);
+}
+
+.assistedBanner {
+  display: flex;
+  position: relative;
+  z-index: 30;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px clamp(10px, 1.5vw, 22px);
+  gap: 10px;
+  overflow: hidden;
+  background: var(--aura-warning);
+  box-shadow: 0 2px 6px rgba(70, 42, 0, .18);
+  color: #16191d;
+}
+
+.assistedBannerIcon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.assistedBannerCopy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
+  column-gap: 8px;
+  row-gap: 1px;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.assistedBannerTitle {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.assistedBannerDetails {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 570;
+}
+
+.assistedBannerError {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.assistedBannerExit {
+  min-width: auto !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  flex: 0 0 auto;
+  border-color: rgba(22, 25, 29, .58) !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, .22) !important;
+  color: #16191d !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+}
+
+.assistedBannerExit:hover {
+  border-color: #16191d !important;
+  background: rgba(255, 255, 255, .38) !important;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--aura-brand), #a07bff);
+  box-shadow: var(--aura-shadow-medium);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.destinationList {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: 6px;
+}
+
+.railButton {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--shell-text-3);
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+
+.railButton svg {
+  width: 22px;
+  height: 22px;
+}
+
+.railButton:hover:not(:disabled) {
+  background: var(--aura-surface-3);
+  color: var(--aura-text);
+}
+
+.railButton[data-current='true'] {
+  background: var(--aura-brand-tint);
+  color: var(--aura-brand);
+}
+
+.railButton:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+
+.railSpacer {
+  flex: 1;
+  min-height: 8px;
+}
+
+.themeRailButton {
+  flex: 0 0 auto;
+}
+
+.topbar {
+  display: flex;
+  position: relative;
+  z-index: 20;
+  align-items: center;
+  min-width: 0;
+  height: 56px;
+  padding: 0 16px 0 14px;
+  gap: 10px;
+  background: var(--aura-surface);
+  border-bottom: 1px solid var(--aura-border);
+}
+
+.topbarStart,
+.topbarEnd {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+
+.topbarSpacer {
+  flex: 1;
+  min-width: 0;
+}
+
+.operatorAction {
+  min-width: auto !important;
+  min-height: 44px !important;
+  padding: 0 14px !important;
+  border-color: var(--aura-border-strong) !important;
+  border-radius: 11px !important;
+  color: var(--aura-text) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+}
+
+.operatorAction:hover {
+  border-color: var(--aura-brand) !important;
+  background: var(--aura-brand-tint) !important;
+  color: var(--aura-brand) !important;
+}
+
+.operatorAction[aria-current='page'] {
+  border-color: var(--aura-brand) !important;
+  background: var(--aura-brand-tint) !important;
+  color: var(--aura-brand) !important;
+}
+
+.topbarDivider {
+  width: 1px;
+  height: 22px;
+  flex: 0 0 auto;
+  background: var(--aura-border);
+}
+
+.viewLabel {
+  max-width: min(28vw, 280px);
+  overflow: hidden;
+  color: var(--aura-text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobileMenuButton,
+.notificationButton,
+.accountButton,
+.tenantButton,
+.tenantStatic {
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.mobileMenuButton,
+.notificationButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border-radius: 10px;
+  color: var(--aura-text-2);
+  cursor: pointer;
+  transition: background-color 130ms, color 130ms;
+}
+
+.mobileMenuButton {
+  display: none;
+}
+
+.mobileMenuButton:hover,
+.notificationButton:hover {
+  background: var(--aura-surface-2);
+  color: var(--aura-text);
+}
+
+.mobileMenuButton svg,
+.notificationButton svg {
+  width: 19px;
+  height: 19px;
+}
+
+.notificationButton[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.tenantButton,
+.tenantStatic {
+  display: flex;
+  align-items: center;
+  max-width: min(42vw, 360px);
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 9px 5px 6px;
+  gap: 9px;
+  border-radius: 11px;
+  text-align: left;
+  transition: background-color 130ms, border-color 130ms;
+}
+
+.tenantButton {
+  cursor: pointer;
+}
+
+.tenantButton:hover:not(:disabled) {
+  background: var(--aura-surface-2);
+  border-color: var(--aura-border-strong);
+}
+
+.tenantButton:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+.tenantMark,
+.accountAvatar,
+.menuAvatar,
+.menuTenantMark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  font-weight: 800;
+}
+
+.accountAvatar,
+.menuAvatar {
+  background: var(--aura-business-violet);
+  color: var(--aura-on-strong);
+}
+
+.contextMark {
+  background: var(--aura-business-violet);
+  color: var(--aura-on-strong);
+}
+
+.tenantMark,
+.menuTenantMark {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--aura-radius-small);
+  font-size: 12.5px;
+}
+
+.tenantText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.tenantName,
+.tenantRole,
+.menuTenantName,
+.menuTenantRole {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tenantName {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tenantRole {
+  color: var(--shell-text-3);
+  font-size: 12px;
+}
+
+.chevron {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--shell-text-3);
+  transition: transform 140ms;
+}
+
+.tenantButton[aria-expanded='true'] .chevron,
+.accountButton[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.accountButton {
+  display: flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 5px 9px 5px 5px;
+  gap: 9px;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: background-color 130ms, border-color 130ms;
+}
+
+.accountButton:hover {
+  background: var(--aura-surface-2);
+  border-color: var(--aura-border-strong);
+}
+
+.accountAvatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.accountName {
+  max-width: 150px;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropdownPaper {
+  overflow: hidden !important;
+  border: 1px solid var(--aura-border) !important;
+  border-radius: var(--aura-radius) !important;
+  background: var(--aura-surface) !important;
+  box-shadow: var(--aura-shadow-large) !important;
+}
+
+.tenantMenuPaper {
+  width: min(300px, calc(100vw - 24px));
+  max-width: 300px !important;
+}
+
+.accountMenuPaper {
+  width: min(240px, calc(100vw - 24px));
+  max-width: 240px !important;
+}
+
+.dropdownList {
+  padding: 0 !important;
+}
+
+.dropdownEyebrow {
+  padding: 12px 14px 8px;
+  color: var(--aura-text-2);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.tenantMenuItem {
+  display: flex !important;
+  width: 100%;
+  min-height: 52px !important;
+  padding: 10px 14px !important;
+  gap: 11px;
+  color: var(--aura-text) !important;
+  text-align: left;
+}
+
+.tenantMenuItem:hover,
+.accountMenuItem:hover {
+  background: var(--aura-surface-3) !important;
+}
+
+.tenantMenuItem[aria-selected='true'],
+.tenantMenuItem:global(.Mui-selected) {
+  background: var(--aura-brand-tint) !important;
+}
+
+.tenantMenuItem:global(.Mui-disabled) {
+  opacity: 1 !important;
+}
+
+.menuTenantInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.menuTenantName {
+  color: var(--aura-text);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.menuTenantRole {
+  margin-top: 1px;
+  color: var(--aura-text-2);
+  font-size: 12px;
+}
+
+.menuCheck {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  color: var(--aura-brand);
+}
+
+.accountMenuHeader {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 16px 14px;
+  gap: 12px;
+  border-bottom: 1px solid var(--aura-border);
+}
+
+.menuAvatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.accountMenuInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.accountMenuName {
+  color: var(--aura-text);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.accountMenuRole {
+  margin-top: 1px;
+  color: var(--aura-text-2);
+  font-size: 12.5px;
+}
+
+.accountMenuItem {
+  display: flex !important;
+  min-height: 44px !important;
+  padding: 10px 14px !important;
+  gap: 11px;
+  color: var(--aura-text) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+
+.accountMenuItem svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  color: var(--aura-text-2);
+}
+
+.accountMenuDanger {
+  border-top: 1px solid var(--aura-border) !important;
+  color: var(--aura-danger) !important;
+}
+
+.accountMenuDanger svg {
+  color: var(--aura-danger);
+}
+
+.workspace {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--aura-bg);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--aura-bg);
+}
+
+.pageHead {
+  flex: 0 0 auto;
+  padding: 22px 28px 16px;
+  border-bottom: 1px solid var(--aura-border);
+  background: var(--aura-surface);
+}
+
+.pageHead h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 820;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.pageSubheading {
+  margin-top: 3px;
+  color: var(--aura-text-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.pageBody {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px 28px 40px;
+}
+
+.contentStack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 14px;
+}
+
+.feedback {
+  min-width: 0;
+}
+
+.mobileDrawerPaper {
+  width: min(320px, 90vw);
+  max-width: 100%;
+  border: 0 !important;
+  border-right: 1px solid var(--aura-border) !important;
+  border-radius: 0 !important;
+  background: var(--aura-surface) !important;
+  box-shadow: var(--aura-shadow-large) !important;
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--aura-border);
+}
+
+.drawerBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.drawerBrandMark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--aura-brand), #a07bff);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.drawerClose {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--aura-text-2);
+  cursor: pointer;
+}
+
+.drawerClose:hover {
+  background: var(--aura-surface-3);
+  color: var(--aura-text);
+}
+
+.drawerClose svg {
+  width: 20px;
+  height: 20px;
+}
+
+.drawerBody {
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - 56px);
+  min-height: 0;
+  padding: 14px 10px 12px;
+}
+
+.mobileDestinationList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobileDestination {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  gap: 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--aura-text-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.mobileDestination svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mobileDestination[data-current='true'] {
+  background: var(--aura-brand-tint);
+  color: var(--aura-brand);
+}
+
+.mobileDestination:disabled {
+  cursor: not-allowed;
+}
+
+.mobileDestinationStatus {
+  color: var(--aura-text-2);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.drawerTheme {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--aura-border);
+}
+
+.drawerOperatorAction {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+  padding: 12px 2px 0;
+  gap: 10px;
+  border-top: 1px solid var(--aura-border);
+}
+
+.drawerOperatorActionButton {
+  width: 100%;
+  min-height: 44px !important;
+  border-color: var(--aura-border-strong) !important;
+  border-radius: 11px !important;
+  color: var(--aura-text) !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+}
+
+.drawerOperatorActionButton:hover {
+  border-color: var(--aura-brand) !important;
+  background: var(--aura-brand-tint) !important;
+  color: var(--aura-brand) !important;
+}
+
+.drawerOperatorActionButton[aria-current='page'] {
+  border-color: var(--aura-brand) !important;
+  background: var(--aura-brand-tint) !important;
+  color: var(--aura-brand) !important;
+}
+
+@media (max-width: 1100px) {
+  .shell {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .shell,
+  .shell[data-navigation='false'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rail {
+    display: none;
+  }
+
+  .stage {
+    grid-column: 1;
+  }
+
+  .mobileMenuButton {
+    display: grid;
+  }
+
+  .viewLabel,
+  .accountName {
+    display: none;
+  }
+
+  .operatorAction {
+    display: none !important;
+  }
+
+  .tenantButton,
+  .tenantStatic {
+    max-width: min(48vw, 320px);
+  }
+}
+
+@media (max-width: 700px) {
+  .assistedBanner {
+    align-items: flex-start;
+    padding: 7px 10px;
+    gap: 8px;
+  }
+
+  .assistedBannerIcon {
+    margin-top: 2px;
+  }
+
+  .assistedBannerCopy {
+    display: block;
+    line-height: 1.25;
+  }
+
+  .assistedBannerTitle {
+    margin-right: 6px;
+  }
+
+  .assistedBannerDetails {
+    font-size: 11.5px;
+  }
+
+  .tenantText {
+    display: none;
+  }
+
+  .tenantButton,
+  .tenantStatic {
+    width: 44px;
+    padding: 5px 7px;
+  }
+
+  .tenantButton .chevron {
+    display: none;
+  }
+
+  .pageHead {
+    padding: 20px 16px 15px;
+  }
+
+  .pageBody {
+    padding: 20px 16px 32px;
+  }
+}
+
+@media (max-width: 260px) {
+  .topbar {
+    padding: 0 4px;
+    gap: 2px;
+  }
+
+  .topbarStart,
+  .topbarEnd {
+    gap: 2px;
+  }
+
+  .topbarDivider,
+  .accountButton .chevron {
+    display: none;
+  }
+
+  .pageHead {
+    padding-inline: 10px;
+  }
+
+  .pageBody {
+    padding: 16px 10px 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railButton,
+  .mobileMenuButton,
+  .notificationButton,
+  .assistedBannerExit,
+  .operatorAction,
+  .drawerOperatorActionButton,
+  .tenantButton,
+  .accountButton,
+  .chevron,
+  .drawerClose {
+    transition: none;
+  }
+}

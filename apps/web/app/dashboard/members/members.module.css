@@ -1,0 +1,342 @@
+.root {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.panelHeader h2 {
+  margin: 0;
+  color: var(--aura-text);
+  font-size: 21px;
+  font-weight: 780;
+  letter-spacing: -.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.panelHeader p,
+.dialogCopy {
+  margin: 4px 0 0;
+  color: var(--aura-text-2);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.addButton,
+.searchButton,
+.actionButton,
+.mobileActionButton,
+.pagination button {
+  min-height: 44px !important;
+  border-radius: 11px !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+}
+
+.addButton {
+  flex: 0 0 auto;
+  background: var(--aura-brand) !important;
+  color: var(--aura-on-strong) !important;
+}
+
+.addButton:hover {
+  background: var(--aura-brand-600) !important;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.searchField {
+  min-width: min(100%, 280px);
+  flex: 1 1 320px;
+}
+
+.searchButton {
+  flex: 0 0 auto;
+}
+
+.statusField {
+  width: 160px;
+  flex: 0 0 160px;
+}
+
+.liveRegion {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.rosterRegion {
+  min-width: 0;
+}
+
+.desktopTable {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius);
+}
+
+.desktopTable table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.desktopTable caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.desktopTable th,
+.desktopTable td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--aura-border);
+  color: var(--aura-text);
+  font-size: 13px;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.desktopTable thead th {
+  background: var(--aura-surface-2);
+  color: var(--aura-text-2);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.desktopTable tbody tr:last-child th,
+.desktopTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.desktopTable th:nth-child(1) { width: 34%; }
+.desktopTable th:nth-child(2) { width: 16%; }
+.desktopTable th:nth-child(3) { width: 14%; }
+.desktopTable th:nth-child(4) { width: 20%; }
+.desktopTable th:nth-child(5) { width: 16%; }
+
+.memberIdentity {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.memberIdentity strong,
+.memberIdentity span {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.memberIdentity strong {
+  color: var(--aura-text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.memberIdentity span,
+.desktopTable time,
+.mobileList time,
+.noAction {
+  color: var(--aura-text-2);
+  font-size: 12px;
+  font-weight: 450;
+}
+
+.roleChip,
+.statusChip {
+  min-height: 28px !important;
+  border: 1px solid var(--aura-border) !important;
+  background: var(--aura-surface-2) !important;
+  color: var(--aura-text) !important;
+  font-weight: 700 !important;
+}
+
+.activeChip {
+  border-color: var(--aura-success) !important;
+  background: var(--aura-success-tint) !important;
+}
+
+.inactiveChip {
+  color: var(--aura-text-2) !important;
+}
+
+.actionButton {
+  min-width: 72px !important;
+}
+
+.removeMenuItem {
+  color: var(--aura-danger) !important;
+}
+
+.mobileList {
+  display: none;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.mobileList li + li {
+  margin-top: 10px;
+}
+
+.mobileList article {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 16px;
+  gap: 12px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius);
+  background: var(--aura-surface);
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mobileActionButton {
+  width: 100%;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.emptyState > button {
+  align-self: center;
+  min-height: 44px;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.pagination span {
+  color: var(--aura-text-2);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.lockedRole {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 8px 12px;
+  gap: 12px;
+  border: 1px solid var(--aura-border);
+  border-radius: 11px;
+  background: var(--aura-surface-2);
+}
+
+.lockedRole > span {
+  color: var(--aura-text-2);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.dangerButton,
+.dangerButton:hover {
+  background: var(--aura-danger) !important;
+  color: var(--aura-on-strong) !important;
+}
+
+@media (max-width: 767px) {
+  .desktopTable {
+    display: none;
+  }
+
+  .mobileList {
+    display: block;
+  }
+}
+
+@media (max-width: 700px) {
+  .panelHeader,
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .addButton,
+  .searchButton,
+  .searchField,
+  .statusField {
+    width: 100%;
+    min-width: 0;
+    flex: 0 0 auto;
+  }
+
+  .pagination {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 260px) {
+  .mobileList article {
+    padding: 12px;
+  }
+
+  .pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pagination span {
+    order: -1;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .addButton,
+  .searchButton,
+  .actionButton,
+  .mobileActionButton,
+  .dangerButton {
+    transition: none !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,296 @@
+.profile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 14px;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 22px 24px;
+  gap: 18px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-large);
+  background: var(--aura-surface);
+  box-shadow: var(--aura-shadow-small);
+}
+
+.heroAvatar {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--aura-business-violet);
+  color: var(--aura-on-strong);
+  font-size: 26px;
+  font-weight: 750;
+}
+
+.heroInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.heroName {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  color: var(--aura-text);
+  font-size: 23px;
+  font-weight: 820;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  flex-wrap: wrap;
+}
+
+.roleBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-brand-tint);
+  color: var(--aura-brand);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.heroMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-top: 8px;
+  gap: 5px;
+}
+
+.heroRow {
+  color: var(--aura-text-2);
+  font-size: 13.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ghostButton,
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.ghostButton {
+  flex: 0 0 auto;
+  border: 1px solid var(--aura-border);
+  background: var(--aura-surface);
+  color: var(--aura-text-2);
+  transition: border-color 130ms, color 130ms;
+}
+
+.ghostButton:hover {
+  border-color: var(--aura-danger);
+  color: var(--aura-danger);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  min-width: 0;
+  gap: 14px;
+}
+
+.card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius);
+  background: var(--aura-surface);
+}
+
+.card h2 {
+  margin: 0;
+  color: var(--aura-text);
+  font-size: 15.5px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.cardSub {
+  margin-top: 2px;
+  margin-bottom: 14px;
+  color: var(--aura-text-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 10px 0;
+  gap: 12px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--aura-border);
+}
+
+.rowInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.rowLabel {
+  color: var(--aura-text);
+  font-size: 13.5px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.rowSub {
+  margin-top: 1px;
+  color: var(--aura-text-2);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.unavailablePill {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-surface-3);
+  color: var(--aura-text-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.membershipRow {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 10px 0;
+  gap: 12px;
+}
+
+.membershipRow + .membershipRow {
+  border-top: 1px solid var(--aura-border);
+}
+
+.membershipMark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: var(--aura-radius-small);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.membershipInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.membershipName {
+  overflow: hidden;
+  color: var(--aura-text);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.membershipMeta {
+  margin-top: 1px;
+  color: var(--aura-text-2);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.currentPill {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-success-tint);
+  color: var(--aura-success);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.dangerButton {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--aura-danger);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  transition: opacity 150ms;
+}
+
+.dangerButton:hover {
+  opacity: .88;
+}
+
+@media (max-width: 640px) {
+  .hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+  }
+
+  .ghostButton {
+    align-self: stretch;
+  }
+
+  .row {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 260px) {
+  .hero,
+  .card {
+    padding: 14px;
+  }
+
+  .heroAvatar {
+    width: 56px;
+    height: 56px;
+    font-size: 21px;
+  }
+
+  .row,
+  .membershipRow {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .unavailablePill,
+  .currentPill {
+    flex: 0 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghostButton,
+  .dangerButton {
+    transition: none;
+  }
+}

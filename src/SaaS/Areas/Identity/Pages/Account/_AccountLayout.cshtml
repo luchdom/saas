@@ -1,0 +1,297 @@
+@using Microsoft.Extensions.Options
+@using SaaS.Shared.Configuration
+@inject IOptions<AuthenticationOptions> AuthenticationOptionsAccessor
+@{
+    var title = ViewData["Title"] as string ?? "Account";
+    var publicLandingUrl = AuthenticationOptionsAccessor.Value.WebClientPublicUri;
+}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@title · SaaS POS</title>
+    <script data-account-theme-restore>
+        (() => {
+            try {
+                const theme = localStorage.getItem("saas-pos.theme.v1");
+                if (theme === "dark" || theme === "light") {
+                    document.documentElement.dataset.theme = theme;
+                }
+            } catch (_) { }
+        })();
+    </script>
+    <style>
+        :root {
+            color-scheme: light;
+            --aura-background: #f4f5f7;
+            --aura-surface: #ffffff;
+            --aura-surface-2: #fafbfc;
+            --aura-surface-3: #f0f2f5;
+            --aura-border: #e3e6eb;
+            --aura-border-strong: #d2d7de;
+            --aura-text: #16191d;
+            --aura-text-2: #5b6270;
+            --aura-text-3: #8a92a1;
+            --aura-brand: #6c4bf6;
+            --aura-brand-600: #5a37e8;
+            --aura-interactive-hover: #5a37e8;
+            --aura-brand-tint: #efeafe;
+            --aura-success: #17a673;
+            --aura-success-tint: #e4f6ee;
+            --aura-success-text: #087a54;
+            --aura-danger: #e5484d;
+            --aura-danger-text: #b42328;
+            --aura-warning: #e8971e;
+            --aura-on-brand: #ffffff;
+            --aura-control-border: #737b8a;
+            --aura-shadow-small: 0 1px 2px rgba(16,25,45,.06), 0 1px 3px rgba(16,25,45,.05);
+            --aura-shadow-medium: 0 4px 12px rgba(16,25,45,.08), 0 2px 4px rgba(16,25,45,.04);
+            --aura-shadow-large: 0 18px 50px rgba(16,25,45,.18);
+            --aura-radius: 14px;
+            --aura-radius-small: 10px;
+            --aura-radius-large: 20px;
+            --aura-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --aura-background: #0f1115;
+            --aura-surface: #171a21;
+            --aura-surface-2: #1c2028;
+            --aura-surface-3: #232833;
+            --aura-border: #2a2f3a;
+            --aura-border-strong: #363c49;
+            --aura-text: #eef1f6;
+            --aura-text-2: #a6adbb;
+            --aura-text-3: #7b8392;
+            --aura-brand: #8b6dff;
+            --aura-brand-600: #7a58ff;
+            --aura-interactive-hover: #8b6dff;
+            --aura-brand-tint: #241d45;
+            --aura-success: #2dd48f;
+            --aura-success-tint: #10362a;
+            --aura-success-text: #2dd48f;
+            --aura-danger: #ff6166;
+            --aura-danger-text: #ff6166;
+            --aura-on-brand: #0f1115;
+            --aura-control-border: #7b8392;
+            --aura-shadow-small: 0 1px 2px rgba(0,0,0,.4);
+            --aura-shadow-medium: 0 6px 18px rgba(0,0,0,.45);
+            --aura-shadow-large: 0 22px 60px rgba(0,0,0,.6);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { min-width: 0; min-height: 100%; }
+        body {
+            background: var(--aura-background); color: var(--aura-text); font-family: var(--aura-font);
+            -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.5;
+        }
+        button, input, select { font: inherit; }
+        button { border: 0; background: none; color: inherit; }
+        a { color: inherit; text-decoration: none; }
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 20px; background: var(--aura-border-strong); background-clip: padding-box; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--aura-text-3); background-clip: padding-box; }
+        .visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important; }
+
+        .auth-shell { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); min-height: 100vh; min-height: 100dvh; }
+        .auth-col { display: flex; min-width: 0; min-height: 100vh; min-height: 100dvh; flex-direction: column; overflow-y: auto; background: var(--aura-background); }
+        .auth-topbar { display: flex; align-items: center; justify-content: space-between; padding: 16px 28px; flex-shrink: 0; }
+        .auth-logo { display: flex; align-items: center; gap: 10px; color: var(--aura-text); font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+        .auth-logo .logo-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: linear-gradient(135deg, var(--aura-brand), #a07bff); box-shadow: var(--aura-shadow-medium); color: #fff; font-size: 16px; font-weight: 900; }
+        .auth-logo .logo-dim { color: var(--aura-text-2); font-weight: 600; }
+        .auth-topbar-right { display: flex; align-items: center; gap: 14px; }
+        .back-link { display: flex; min-height: 44px; align-items: center; gap: 6px; color: var(--aura-text-2); font-size: 13.5px; font-weight: 600; transition: color .13s; }
+        .back-link:hover { color: var(--aura-text); }
+        .back-link svg { width: 15px; height: 15px; flex: 0 0 auto; }
+        .theme-btn { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--aura-border); border-radius: 10px; background: var(--aura-surface); color: var(--aura-text-2); cursor: pointer; transition: border-color .13s, color .13s; }
+        .theme-btn:hover { border-color: var(--aura-border-strong); color: var(--aura-text); }
+        .theme-btn svg { width: 17px; height: 17px; }
+
+        .auth-center { display: flex; flex: 1; align-items: center; justify-content: center; padding: 10px 24px 40px; }
+        .auth-card-wrap { width: 100%; max-width: 420px; }
+        .auth-card-wrap h1 { color: var(--aura-text); font-size: 26px; font-weight: 820; letter-spacing: -.02em; line-height: normal; }
+        .auth-sub, .account-intro { margin-top: 6px; color: var(--aura-text-2); font-size: 14px; line-height: normal; }
+        .account-intro { margin-bottom: 22px; }
+
+        .demo-card { margin: 22px 0 20px; padding: 16px; border: 1.5px dashed var(--aura-border-strong); border-radius: var(--aura-radius); background: var(--aura-surface-2); }
+        .demo-eyebrow { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--aura-text-2); font-size: 11px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+        .demo-eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--aura-success); animation: pulse 1.7s infinite; }
+        .demo-copy { margin-bottom: 10px; color: var(--aura-text-2); font-size: 12.5px; line-height: normal; }
+        .demo-dd { position: relative; }
+        .demo-dd-btn { display: flex; min-height: 54px; width: 100%; align-items: center; gap: 11px; padding: 9px 11px; border: 1px solid var(--aura-border); border-radius: 11px; background: var(--aura-surface); transition: border-color .13s, box-shadow .13s; }
+        .demo-dd:has(select:hover) .demo-dd-btn { border-color: var(--aura-border-strong); }
+        .demo-dd:has(select:focus-visible) .demo-dd-btn { border-color: var(--aura-brand); box-shadow: 0 0 0 3px var(--aura-brand-tint); }
+        .demo-dd select { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; cursor: pointer; opacity: 0; }
+        .demo-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--aura-brand); color: #fff; font-size: 13px; font-weight: 700; }
+        .demo-dd-info { min-width: 0; flex: 1; text-align: left; }
+        .demo-dd-name { overflow: hidden; font-size: 13.5px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+        .demo-dd-role { margin-top: 1px; color: var(--aura-text-2); font-size: 12px; }
+        .demo-dd-btn .chev { width: 16px; height: 16px; flex: 0 0 auto; color: var(--aura-text-2); }
+        .demo-fill-msg { display: none; align-items: center; gap: 6px; margin-top: 10px; color: var(--aura-success-text); font-size: 12px; font-weight: 650; line-height: normal; }
+        .demo-fill-msg.is-visible { display: flex; }
+        .demo-fill-msg svg { width: 14px; height: 14px; }
+
+        .tab-seg { display: flex; height: 44px; gap: 2px; margin: 20px 0; padding: 3px; border: 1px solid var(--aura-border); border-radius: 11px; background: var(--aura-surface-3); }
+        .tab-seg a { position: relative; z-index: 0; display: flex; min-height: 44px; flex: 1; align-items: center; justify-content: center; margin-block: -4px; border-radius: 8px; color: var(--aura-text-2); font-size: 13.5px; font-weight: 650; transition: color .13s; }
+        .tab-seg a::before { position: absolute; z-index: -1; inset: 4px 0; border-radius: 8px; content: ""; }
+        .tab-seg a.active { color: var(--aura-text); }
+        .tab-seg a.active::before { background: var(--aura-surface); box-shadow: var(--aura-shadow-small); }
+
+        .account-notice, .validation-summary-errors { margin: 0 0 16px; padding: 11px 14px; border: 1px solid; border-radius: 11px; font-size: 13px; font-weight: 600; }
+        .account-notice p { margin: 0; }
+        .account-notice p + p { margin-top: 8px; }
+        .account-notice--success { border-color: var(--aura-success-text); background: var(--aura-success-tint); color: var(--aura-success-text); }
+        .account-notice--danger, .validation-summary-errors { border-color: var(--aura-danger-text); background: color-mix(in srgb, var(--aura-danger) 12%, var(--aura-surface)); color: var(--aura-danger-text); }
+        .account-notice--warning { border-color: var(--aura-warning); background: color-mix(in srgb, var(--aura-warning) 12%, var(--aura-surface)); color: var(--aura-text); }
+        .validation-summary-errors ul { margin: 0; padding-left: 20px; }
+        .validation-summary-valid, .field-validation-valid { display: none; }
+
+        .field { margin-bottom: 14px; }
+        .field label { display: block; margin-bottom: 7px; color: var(--aura-text-2); font-size: 12.5px; font-weight: 650; line-height: normal; }
+        .field input, .field select { width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--aura-border); border-radius: 11px; background: var(--aura-surface-2); color: var(--aura-text); font-size: 14.5px; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+        .field input:hover, .field select:hover { border-color: var(--aura-border-strong); }
+        .field input:focus-visible, .field select:focus-visible { border-color: var(--aura-brand); outline: none; background: var(--aura-surface); box-shadow: 0 0 0 3px var(--aura-brand-tint); }
+        .field input.input-validation-error { border-color: var(--aura-danger-text); }
+        .help, .field-validation-error { display: block; margin-top: 6px; font-size: 12px; }
+        .help { color: var(--aura-text-2); }
+        .field-validation-error { color: var(--aura-danger-text); font-weight: 600; }
+        .pw-wrap { position: relative; }
+        .pw-wrap input { padding-right: 48px; }
+        .pw-toggle { position: absolute; top: 6px; right: 6px; display: grid; width: 34px; height: 34px; place-items: center; border-radius: 8px; color: var(--aura-text-2); cursor: pointer; }
+        .pw-toggle:hover { background: var(--aura-surface-3); color: var(--aura-text); }
+        .pw-toggle svg { width: 18px; height: 18px; }
+        .form-row-between { display: flex; height: 18px; align-items: center; justify-content: space-between; margin-bottom: 18px; overflow: visible; font-size: 13px; }
+        .checkbox-row { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; margin-block: -13px; color: var(--aura-text-2); font-weight: 600; }
+        .checkbox-row input { width: 16px; height: 16px; accent-color: var(--aura-brand); }
+        .link { display: inline-flex; min-height: 44px; align-items: center; margin-block: -13px; color: var(--aura-brand); font-weight: 650; }
+        .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+        .btn-submit { display: flex; width: 100%; height: 48px; align-items: center; justify-content: center; gap: 9px; border: 1px solid var(--aura-brand); border-radius: 12px; background: var(--aura-brand); box-shadow: 0 6px 16px -6px var(--aura-brand); color: var(--aura-on-brand); cursor: pointer; font-size: 14.5px; font-weight: 700; transition: background-color .15s, border-color .15s, transform .15s; }
+        .btn-submit:hover { border-color: var(--aura-brand-600); background: var(--aura-brand-600); transform: translateY(-1px); }
+        .btn-submit:disabled { border-color: var(--aura-border-strong); background: var(--aura-border-strong); box-shadow: none; color: var(--aura-text-2); cursor: not-allowed; transform: none; }
+        .divider-row { display: flex; align-items: center; gap: 10px; margin: 18px 0; color: var(--aura-text-2); font-size: 12px; font-weight: 650; line-height: 16px; }
+        .divider-row::before, .divider-row::after { width: 100%; height: 1px; flex: 1; background: var(--aura-border); content: ""; }
+        .sso-row { display: flex; gap: 10px; margin-bottom: 22px; }
+        .sso-btn { display: flex; min-height: 46px; flex: 1; align-items: center; justify-content: center; gap: 9px; padding: 8px; border: 1px solid var(--aura-border); border-radius: 11px; background: var(--aura-surface); color: var(--aura-text-2); cursor: not-allowed; font-size: 13px; font-weight: 650; opacity: .72; }
+        .sso-btn svg { width: 16px; height: 16px; }
+        .auth-switch { display: flex; height: 18px; align-items: center; justify-content: center; gap: 4px; margin-top: 16px; overflow: visible; color: var(--aura-text-2); text-align: center; font-size: 13.5px; }
+        .account-footer { margin-top: 20px; color: var(--aura-text-2); text-align: center; font-size: 13.5px; }
+        .auth-switch a { display: inline-flex; min-height: 44px; align-items: center; margin-block: -13px; color: var(--aura-brand); font-weight: 700; }
+        .account-footer a { display: inline-flex; min-height: 44px; align-items: center; color: var(--aura-brand); font-weight: 700; }
+        .auth-switch a:hover, .account-footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
+        .auth-footer { padding: 18px 28px 22px; color: var(--aura-text-2); text-align: center; font-size: 12px; line-height: 16px; flex-shrink: 0; }
+
+        .brand-panel { position: relative; display: flex; min-width: 0; overflow: hidden; flex-direction: column; justify-content: center; padding: 60px; background: linear-gradient(160deg, var(--aura-brand) 0%, #3c1f8f 100%); color: #fff; }
+        .brand-panel::before { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 26% 18%, rgba(255,255,255,.28), transparent 55%); content: ""; }
+        .brand-panel::after { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(255,255,255,.22) 1px, transparent 1px); background-size: 24px 24px; content: ""; opacity: .5; }
+        .brand-content { position: relative; z-index: 1; max-width: 440px; }
+        .brand-content h2 { margin-bottom: 30px; color: #fff; font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.28; }
+        .brand-bullets { display: flex; flex-direction: column; gap: 14px; margin-bottom: 46px; }
+        .brand-bullet { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; }
+        .brand-bullet .brand-check { display: grid; width: 24px; height: 24px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: rgba(255,255,255,.18); }
+        .brand-bullet svg { width: 14px; height: 14px; }
+        .boundary-card { padding: 20px; border: 1px solid rgba(255,255,255,.18); border-radius: 16px; background: rgba(255,255,255,.1); backdrop-filter: blur(6px); }
+        .boundary-card p { margin-bottom: 14px; font-size: 14.5px; line-height: 1.55; }
+        .boundary-who { display: flex; align-items: center; gap: 11px; }
+        .boundary-avatar { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: rgba(255,255,255,.25); font-size: 13px; font-weight: 700; }
+        .boundary-name { font-size: 13.5px; font-weight: 700; }
+        .boundary-detail { font-size: 12px; opacity: .78; }
+
+        :focus-visible { outline: 2px solid var(--aura-brand); outline-offset: 2px; }
+        @@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+        @@media (max-width: 1000px) {
+            .auth-shell { grid-template-columns: minmax(0,1fr); }
+            .brand-panel { display: none; }
+        }
+        @@media (max-width: 250px) {
+            .auth-topbar { align-items: flex-start; gap: 8px; padding: 12px 10px; }
+            .auth-logo { font-size: 14px; }
+            .auth-logo .logo-mark { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
+            .auth-logo .logo-dim { display: none; }
+            .back-link span { display: none; }
+            .auth-topbar-right { gap: 6px; }
+            .auth-center { padding-inline: 10px; }
+            .tab-seg { flex-direction: column; }
+            .sso-row { flex-direction: column; }
+            .demo-dd-name { white-space: normal; overflow-wrap: anywhere; }
+        }
+        @@media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+            .btn-submit:hover { transform: none; }
+        }
+    </style>
+</head>
+<body>
+<main class="auth-shell">
+    <section class="auth-col" aria-label="SaaS account">
+        <header class="auth-topbar">
+            <span class="auth-logo" aria-label="SaaS POS"><span class="logo-mark" aria-hidden="true">S</span>SaaS <span class="logo-dim">POS</span></span>
+            <div class="auth-topbar-right">
+                <a class="back-link" href="@publicLandingUrl">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                    <span>Back to site</span>
+                </a>
+                <button class="theme-btn" id="account-theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </button>
+            </div>
+        </header>
+        <div class="auth-center">
+            <section class="auth-card-wrap" aria-labelledby="page-title">
+                @RenderBody()
+            </section>
+        </div>
+        <footer class="auth-footer">© 2026 SaaS POS · Hosted Identity</footer>
+    </section>
+    <aside class="brand-panel" aria-hidden="true">
+        <div class="brand-content">
+            <h2>Secure access to the right workspace, from one screen.</h2>
+            <div class="brand-bullets">
+                @foreach (var item in new[] { "Credentials handled by hosted Identity", "Authorization Code + PKCE", "Server-owned tenant access", "Role-aware workspace return" })
+                {
+                    <div class="brand-bullet"><span class="brand-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>@item</div>
+                }
+            </div>
+            <div class="boundary-card">
+                <p>Credentials stay on the authorization server. Workspace access continues only after the secure flow completes.</p>
+                <div class="boundary-who">
+                    <span class="boundary-avatar">ID</span>
+                    <div><div class="boundary-name">Hosted Identity</div><div class="boundary-detail">Authorization boundary</div></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</main>
+<script data-account-shell-script>
+    (() => {
+        const root = document.documentElement;
+        const themeToggle = document.getElementById("account-theme-toggle");
+        const syncThemeLabel = () => {
+            const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+            themeToggle.setAttribute("aria-label", `Switch to ${nextTheme} theme`);
+            themeToggle.setAttribute("title", `Switch to ${nextTheme} theme`);
+        };
+
+        themeToggle.addEventListener("click", () => {
+            const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+            root.dataset.theme = nextTheme;
+            try { localStorage.setItem("saas-pos.theme.v1", nextTheme); } catch (_) { }
+            syncThemeLabel();
+        });
+        syncThemeLabel();
+
+        document.querySelectorAll("[data-password-toggle]").forEach(toggle => {
+            toggle.addEventListener("click", () => {
+                const input = document.getElementById(toggle.dataset.passwordToggle);
+                if (!(input instanceof HTMLInputElement)) return;
+                const reveal = input.type === "password";
+                input.type = reveal ? "text" : "password";
+                toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+                toggle.setAttribute("title", reveal ? "Hide password" : "Show password");
+            });
+        });
+    })();
+</script>
+</body>
+</html>

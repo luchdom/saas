@@ -1,0 +1,131 @@
+.page {
+  --landing-background: #f5f7fb;
+  --landing-text: #18243b;
+  --landing-muted: #4a5970;
+  --landing-border: #cbd4e3;
+  --landing-primary: #254993;
+  --landing-primary-text: #fff;
+  min-height: 100svh;
+  background: var(--landing-background);
+  color: var(--landing-text);
+}
+
+:global(html[data-aura-color-mode='dark']) .page {
+  --landing-background: #151b28;
+  --landing-text: #f2f5fc;
+  --landing-muted: #bac5d9;
+  --landing-border: #46536a;
+  --landing-primary: #b7cbff;
+  --landing-primary-text: #182e62;
+}
+
+.header,
+.main {
+  width: min(70rem, calc(100% - 2rem));
+  margin-inline: auto;
+}
+
+.header {
+  min-height: 4.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--landing-border);
+}
+
+.brand {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+  align-items: start;
+  gap: clamp(2rem, 7vw, 7rem);
+  padding-block: clamp(3rem, 12vh, 8rem);
+}
+
+.intro h1 {
+  max-width: 12ch;
+  margin: 0;
+  font-size: clamp(2.25rem, 6.5vw, 4.5rem);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  line-height: 1.03;
+}
+
+.intro p {
+  max-width: 40ch;
+  margin: 1.25rem 0 0;
+  color: var(--landing-muted);
+  line-height: 1.65;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.actions a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--landing-primary);
+  border-radius: 0.375rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.actions a:hover {
+  text-decoration: underline;
+}
+
+.primary {
+  background: var(--landing-primary);
+  color: var(--landing-primary-text);
+}
+
+.secondary {
+  color: var(--landing-primary);
+}
+
+.page a:focus-visible {
+  outline: 2px solid var(--landing-primary);
+  outline-offset: 4px;
+}
+
+.overview h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.overview dl {
+  margin: 0;
+}
+
+.overview dl div {
+  padding-block: 1rem;
+  border-top: 1px solid var(--landing-border);
+}
+
+.overview dt {
+  font-weight: 650;
+}
+
+.overview dd {
+  margin: 0.25rem 0 0;
+  color: var(--landing-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 46rem) {
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

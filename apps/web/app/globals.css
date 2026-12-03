@@ -1,0 +1,24 @@
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+body:has([data-pos-shell]) [data-demo-banner] {
+  display: none;
+}
+
+[data-business-mark] {
+  background: var(--aura-business-color, var(--aura-business-violet));
+  color: var(--aura-on-strong);
+}
+
+[data-business-color='violet'] { --aura-business-color: var(--aura-business-violet); }
+[data-business-color='cyan'] { --aura-business-color: var(--aura-business-cyan); }
+[data-business-color='rose'] { --aura-business-color: var(--aura-business-rose); }
+[data-business-color='green'] { --aura-business-color: var(--aura-business-green); }
+[data-business-color='orange'] { --aura-business-color: var(--aura-business-orange); }
+[data-business-color='blue'] { --aura-business-color: var(--aura-business-blue); }

@@ -1,0 +1,43 @@
+{
+  "name": "saas-web",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && npm run authcheck && npm run devsessioncheck && npm run analyticscheck && npm run themecheck && npm run landingcheck && npm run shellcheck && npm run memberadministrationcheck && npm run posprimitivescheck && npm run sellcatalogcheck",
+    "analyticscheck": "node --no-warnings --experimental-strip-types ./scripts/analytics-check.ts",
+    "authcheck": "node --no-warnings --experimental-strip-types --input-type=module --eval \"import { buildLogoutUrl, createLoginTransaction, getAuthConfig, getBackendBaseUrl, sanitizeReturnTo, timingSafeEqualText } from './lib/session.ts'; process.env.NODE_ENV='production'; process.env.SAAS_AUTH_ISSUER='http://127.0.0.1:5078/'; process.env.SAAS_AUTH_INTERNAL_BASE_URL='http://127.0.0.1:5078/'; process.env.SAAS_WEB_BASE_URL='http://127.0.0.1:3000/'; process.env.SAAS_API_BASE_URL='http://127.0.0.1:5078/'; const tx=createLoginTransaction('/dashboard?tab=tasks'); if(tx.returnTo!=='/dashboard?tab=tasks'||tx.verifier.length<40||tx.state===tx.nonce||!timingSafeEqualText(tx.state,tx.state)||timingSafeEqualText(tx.state,tx.nonce)||sanitizeReturnTo('https://attacker.example/')!=='/dashboard')process.exit(10); const logout=buildLogoutUrl({mode:'oidc',userId:'probe',platformRole:'User',accessToken:'access-secret',idToken:'id-secret',binding:'binding',expiresAt:4102444800,verifiedIdToken:true}); if(!logout||logout.includes('id-secret')||new URL(logout).searchParams.get('client_id')!=='saas-web')process.exit(11); process.env.SAAS_AUTH_INTERNAL_BASE_URL='http://internal.example.test/'; try{getAuthConfig();process.exit(12)}catch{} process.env.SAAS_AUTH_INTERNAL_BASE_URL='http://127.0.0.1:5078/'; process.env.SAAS_API_BASE_URL='http://api.example.test/'; try{getBackendBaseUrl();process.exit(13)}catch{} delete process.env.SAAS_API_BASE_URL; try{getBackendBaseUrl();process.exit(14)}catch{}\"",
+    "devsessioncheck": "node --no-warnings --experimental-strip-types --input-type=module --eval \"import{readFileSync}from'node:fs';import{isDevelopmentSessionAdapterEnabled,parseDemoMode,selectSessionCandidate}from'./lib/session.ts';const ok=(v,m)=>{if(!v)throw new Error(m)},oidc={mode:'oidc',userId:'oidc',platformRole:'User',accessToken:'token',binding:'binding',expiresAt:4102444800,verifiedIdToken:true},dev={mode:'development',userId:'dev',platformRole:'Admin'};process.env.NODE_ENV='development';delete process.env.SAAS_ENABLE_DEVELOPMENT_SESSION_ADAPTER;delete process.env.SAAS_DEMO_MODE;ok(!isDevelopmentSessionAdapterEnabled(),'missing flag');process.env.SAAS_ENABLE_DEVELOPMENT_SESSION_ADAPTER='TRUE';ok(!isDevelopmentSessionAdapterEnabled(),'malformed flag');process.env.SAAS_ENABLE_DEVELOPMENT_SESSION_ADAPTER='true';ok(isDevelopmentSessionAdapterEnabled(),'enabled');for(const value of['true','invalid']){process.env.SAAS_DEMO_MODE=value;ok(!isDevelopmentSessionAdapterEnabled(),'demo hard-off '+value)}process.env.SAAS_DEMO_MODE='false';process.env.NODE_ENV='production';ok(!isDevelopmentSessionAdapterEnabled(),'production hard-off');ok(parseDemoMode('invalid')==='invalid','malformed demo');ok(selectSessionCandidate(oidc,dev,true)===dev,'dev precedence');ok(selectSessionCandidate(oidc,dev,false)===oidc&&selectSessionCandidate(oidc,null,true)===oidc&&selectSessionCandidate(null,dev,false)===null,'OIDC restore/disabled');const page=readFileSync('./app/development/session/page.tsx','utf8'),api=readFileSync('./app/api/dev/session/route.ts','utf8'),auth=readFileSync('./app/auth/[action]/route.ts','utf8'),session=readFileSync('./lib/session.ts','utf8'),clear=session.match(/export async function clearDevelopmentSession[\\s\\S]*?\\n}/)?.[0]??'';ok(page.includes('isDevelopmentSessionAdapterEnabled')&&api.includes('isDevelopmentSessionAdapterEnabled'),'shared page/API gate');ok(api.includes('isSameOrigin')&&api.includes(\\\"formData.get('platformRole') ?? ''\\\"),'mutation guard');ok(auth.includes('getOidcSession()'),'preserved OIDC logout');ok(clear.includes('.development')&&!clear.includes('.access')&&!clear.includes('.idToken'),'development-only reset');\"",
+    "landingcheck": "node --no-warnings --experimental-strip-types ./scripts/landing-check.ts",
+    "memberadministrationcheck": "node --no-warnings --experimental-strip-types ./scripts/member-administration-check.ts",
+    "posprimitivescheck": "node --no-warnings --experimental-strip-types ./scripts/pos-primitives-check.ts",
+    "sellcatalogcheck": "node --no-warnings --experimental-strip-types ./scripts/sell-catalog-check.ts",
+    "shellcheck": "node --no-warnings --experimental-strip-types ./scripts/shell-check.ts",
+    "start": "next start",
+    "themecheck": "node --no-warnings --experimental-strip-types ./scripts/theme-check.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@emotion/cache": "^11.14.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^7.2.0",
+    "@mui/material-nextjs": "^7.2.0",
+    "jose": "^6.2.4",
+    "next": "15.5.29",
+    "posthog-js": "^1.407.6",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "typescript": "^5.8.3"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.34"
+    }
+  }
+}

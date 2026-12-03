@@ -1,0 +1,26 @@
+@page "/Account/VerifyEmail"
+@model SaaS.Areas.Identity.Pages.Account.VerifyEmailModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = "Verify your email";
+}
+<h1 id="page-title">Verify your email</h1>
+@if (Model.State is SaaS.Areas.Identity.Pages.Account.VerifyEmailModel.VerificationPageState.Ready)
+{
+    <p class="account-intro">Confirm that you want to activate this account.</p>
+    <form method="post">
+        <input asp-for="UserId" type="hidden" />
+        <input asp-for="Code" type="hidden" />
+        <button class="btn-submit" type="submit">Verify email</button>
+    </form>
+}
+else if (Model.State is SaaS.Areas.Identity.Pages.Account.VerifyEmailModel.VerificationPageState.Succeeded)
+{
+    <p class="account-notice account-notice--success" role="status">Your email is verified. You can now sign in.</p>
+}
+else
+{
+    <p class="account-notice account-notice--danger" role="alert">This verification link could not be used. Request a new link or return to sign in.</p>
+}
+<div class="account-footer"><p><a href="/Account/Login">Return to sign in</a></p></div>

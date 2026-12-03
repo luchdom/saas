@@ -1,0 +1,86 @@
+name: saas-pos
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: saas_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${SAAS_DB_PASSWORD:?Set SAAS_DB_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d saas_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  api:
+    profiles: ["fullstack"]
+    build:
+      context: .
+      dockerfile: src/SaaS/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=saas_dev;Username=postgres;Password=${SAAS_DB_PASSWORD:?Set SAAS_DB_PASSWORD in .env}"
+      Authentication__WebClientPublicUri: "http://127.0.0.1:${SAAS_WEB_PORT:-3000}/"
+      Authentication__WebClientRedirectUris__0: "http://127.0.0.1:${SAAS_WEB_PORT:-3000}/auth/callback"
+      Authentication__WebClientPostLogoutRedirectUris__0: "http://127.0.0.1:${SAAS_WEB_PORT:-3000}/"
+      Application__ApplyMigrationsOnStartup: "true"
+      Application__SeedReferenceData: "true"
+      SAAS_DEMO_MODE: ${SAAS_DEMO_MODE:-false}
+      SAAS_DEMO_PASSWORD: ${SAAS_DEMO_PASSWORD:-}
+      POSTHOG_PROJECT_TOKEN: ${POSTHOG_PROJECT_TOKEN:-}
+      POSTHOG_HOST: ${POSTHOG_HOST:-}
+      POSTHOG_ENVIRONMENT: ${POSTHOG_ENVIRONMENT:-local}
+      Email__Provider: Smtp
+      Email__Host: mailpit
+      Email__Port: "1025"
+      Email__UseTls: "false"
+      Email__FromAddress: noreply@saas.local
+      Email__FromName: SaaS Local
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    ports:
+      - "127.0.0.1:5078:8080"
+
+  web:
+    profiles: ["fullstack"]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        SAAS_API_BASE_URL: http://api:8080
+        NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: ${NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN:-}
+        NEXT_PUBLIC_POSTHOG_HOST: ${NEXT_PUBLIC_POSTHOG_HOST:-}
+        NEXT_PUBLIC_POSTHOG_ENVIRONMENT: ${NEXT_PUBLIC_POSTHOG_ENVIRONMENT:-local}
+        NEXT_PUBLIC_APP_RELEASE: ${NEXT_PUBLIC_APP_RELEASE:-local}
+    environment:
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      SAAS_API_BASE_URL: http://api:8080
+      SAAS_AUTH_ISSUER: http://127.0.0.1:5078/
+      SAAS_AUTH_INTERNAL_BASE_URL: http://api:8080/
+      SAAS_WEB_BASE_URL: "http://127.0.0.1:${SAAS_WEB_PORT:-3000}/"
+      SAAS_SESSION_SECRET: "${SAAS_SESSION_SECRET:?Set SAAS_SESSION_SECRET in .env}"
+      SAAS_ALLOW_INSECURE_INTERNAL_HTTP: "true"
+      SAAS_DEMO_MODE: ${SAAS_DEMO_MODE:-false}
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:${SAAS_WEB_PORT:-3000}:3000"
+
+volumes:
+  postgres-data:

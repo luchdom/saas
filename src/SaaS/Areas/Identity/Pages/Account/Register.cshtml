@@ -1,0 +1,46 @@
+@page "/Account/Register"
+@model SaaS.Areas.Identity.Pages.Account.RegisterModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = "Create your account";
+}
+<h1 id="page-title">Create your account</h1>
+<p class="auth-sub">Create an account, verify your email, and enter the workspace.</p>
+<nav class="tab-seg" aria-label="Account access">
+    <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a>
+    <a class="active" aria-current="page" href="@($"/Account/Register?returnUrl={Uri.EscapeDataString(Model.ReturnUrl)}")">Sign up</a>
+</nav>
+<form method="post">
+    <div asp-validation-summary="ModelOnly" role="alert" tabindex="-1"></div>
+    <input asp-for="ReturnUrl" type="hidden" />
+    <div class="field">
+        <label asp-for="Input.DisplayName">Full name</label>
+        <input asp-for="Input.DisplayName" placeholder="Jamie Alvarez" autocomplete="name" aria-describedby="display-name-error" />
+        <span asp-validation-for="Input.DisplayName" id="display-name-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Input.Email">Email</label>
+        <input asp-for="Input.Email" type="email" placeholder="you@business.com" autocomplete="email" aria-describedby="email-error" />
+        <span asp-validation-for="Input.Email" id="email-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Input.Password">Password</label>
+        <div class="pw-wrap">
+            <input asp-for="Input.Password" type="password" placeholder="At least 12 characters" autocomplete="new-password" aria-describedby="password-help password-error" />
+            <button class="pw-toggle" type="button" data-password-toggle="@Html.IdFor(model => model.Input.Password)" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+        </div>
+        <p class="help" id="password-help">Use at least 12 characters with uppercase, lowercase, a number, and a symbol.</p>
+        <span asp-validation-for="Input.Password" id="password-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Input.ConfirmPassword">Confirm password</label>
+        <div class="pw-wrap">
+            <input asp-for="Input.ConfirmPassword" type="password" placeholder="Repeat your password" autocomplete="new-password" aria-describedby="confirm-password-error" />
+            <button class="pw-toggle" type="button" data-password-toggle="@Html.IdFor(model => model.Input.ConfirmPassword)" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+        </div>
+        <span asp-validation-for="Input.ConfirmPassword" id="confirm-password-error"></span>
+    </div>
+    <button class="btn-submit" type="submit">Create account</button>
+</form>
+<div class="auth-switch">Already have an account? <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a></div>

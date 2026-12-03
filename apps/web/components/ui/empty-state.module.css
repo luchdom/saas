@@ -1,0 +1,61 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 24px 20px;
+  gap: 8px;
+  border: 1px dashed var(--aura-border);
+  border-radius: var(--aura-radius-large);
+  background: var(--aura-surface-2);
+  text-align: center;
+}
+
+.workspace {
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  padding: 60px 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--aura-text-2);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 6px;
+  border-radius: 22px;
+  background: var(--aura-surface-3);
+  color: var(--aura-text-2);
+}
+
+.icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+.title {
+  color: var(--aura-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  max-width: 620px;
+  color: var(--aura-text-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 260px) {
+  .root,
+  .workspace {
+    padding-inline: 8px;
+  }
+}
