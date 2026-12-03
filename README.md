@@ -37,6 +37,9 @@ build, tests, and dependency audits.
 
 ## Licensing
 
-Project license selection is pending release review. Dependencies retain
-their own licenses, including
+The project source and original design are licensed under the
+[Apache License 2.0](LICENSE). The Feather icons retain their
+[MIT license](THIRD-PARTY-NOTICES.md#feather-icons).
+
+Dependencies retain their own licenses, including
 [MediatR 12.5.0 under Apache-2.0](https://github.com/LuckyPennySoftware/MediatR/releases/tag/v12.5.0).
