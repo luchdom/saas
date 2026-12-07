@@ -1,0 +1,137 @@
+'use client';
+
+import { Alert, Button } from '@mui/material';
+import { useEffect, useRef, useState } from 'react';
+import { loadSellPeopleChoices, selectSellPerson, type SellPersonChoice } from '../app/dashboard/sell-people-actions';
+import type { PeopleQuery } from '../lib/people-contracts';
+import { ClientTagBadge } from './people/client-tag';
+import { PersonPickerRow } from './people/person-picker-row';
+import { SearchIcon } from './pos-icons';
+import { DialogFrame } from './ui/dialog-frame';
+import { LoadingState } from './ui/loading-state';
+import styles from './sell-catalog.module.css';
+
+export type SellPicker = 'client' | 'staff';
+const firstPage: PeopleQuery = { search: '', page: 1 };
+
+export function SellPersonPicker({
+  kind, tenantId, workspaceScope, currentId, onPick, onRemove, onClose, onAccessLost
+}: Readonly<{
+  kind: SellPicker;
+  tenantId: string;
+  workspaceScope: string;
+  currentId: string | null;
+  onPick: (choice: SellPersonChoice) => void;
+  onRemove: () => void;
+  onClose: () => void;
+  onAccessLost: () => void;
+}>) {
+  const [query, setQuery] = useState(firstPage);
+  const [loaded, setLoaded] = useState<{ query: PeopleQuery; result: Awaited<ReturnType<typeof loadSellPeopleChoices>> } | null>(null);
+  const [selectionError, setSelectionError] = useState('');
+  const [pending, setPending] = useState(false);
+  const picking = useRef(false);
+  const alive = useRef(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const isClient = kind === 'client';
+  const title = isClient ? 'Select customer' : 'Assign provider';
+  const subtitle = isClient ? 'Attach a client to this sale' : 'Who is performing this service?';
+  const searchLabel = isClient ? 'Search customers' : 'Search staff';
+  const result = loaded?.query === query ? loaded.result : null;
+
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const request = await loadSellPeopleChoices({ tenantId, scope: workspaceScope }, kind, query)
+        .catch(() => ({ outcome: 'retry' } as const));
+      if (cancelled) return;
+      setLoaded({ query, result: request });
+    }, query.search ? 250 : 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [kind, query, tenantId, workspaceScope]);
+
+  useEffect(() => {
+    if (result?.outcome === 'forbidden') onAccessLost();
+  }, [onAccessLost, result]);
+
+  async function select(id: string) {
+    if (picking.current) return;
+    picking.current = true;
+    setPending(true);
+    setSelectionError('');
+    const selected = await selectSellPerson({ tenantId, scope: workspaceScope }, kind, id)
+      .catch(() => ({ outcome: 'retry' } as const));
+    if (!alive.current) return;
+    picking.current = false;
+    setPending(false);
+    if (selected.outcome === 'accepted') {
+      onPick(selected.value);
+    } else if (selected.outcome === 'forbidden') {
+      onAccessLost();
+    } else if (selected.outcome === 'missing') {
+      setSelectionError(isClient ? 'This customer is no longer available.' : 'This staff member is no longer available.');
+      setQuery({ ...query });
+    } else {
+      setSelectionError('Couldn’t verify this profile. Try selecting it again.');
+    }
+  }
+
+  const page = result?.outcome === 'accepted' ? result.value.page : null;
+  return <DialogFrame open compact title={title} onClose={onClose} initialFocusRef={searchRef}>
+    <p className={styles.pickerSubtitle}>{subtitle}</p>
+    <div className={styles.search}>
+      <SearchIcon />
+      <input
+        ref={searchRef}
+        type="search"
+        aria-label={searchLabel}
+        placeholder={isClient ? 'Search by name or email…' : 'Search by name or title…'}
+        value={query.search}
+        maxLength={160}
+        disabled={pending}
+        onChange={event => {
+          setSelectionError('');
+          setQuery({ search: event.target.value, page: 1 });
+        }}
+      />
+    </div>
+    {isClient && currentId ? <Button color="error" className={styles.removeCustomer} disabled={pending} onClick={onRemove}>Remove current customer</Button> : null}
+    {selectionError ? <Alert severity="warning">{selectionError}</Alert> : null}
+    {!result ? <LoadingState label={isClient ? 'Loading customers' : 'Loading staff'} /> : null}
+    {result && !page && result.outcome !== 'forbidden' ? <Alert severity="error" action={<Button onClick={() => setQuery({ ...query })}>Try again</Button>}>
+      {isClient ? 'Couldn’t load customers.' : 'Couldn’t load staff.'}
+    </Alert> : null}
+    <div className={styles.peopleChoices} aria-busy={pending || !result}>
+      {page?.items.length === 0 ? <p role="status" className={styles.pickerEmpty}>{isClient ? 'No customers found.' : 'No staff found.'}</p> : null}
+      {page?.items.map(person => <PersonPickerRow
+        key={person.id}
+        fullName={person.fullName}
+        color={person.avatarColor}
+        kind={kind}
+        selected={currentId === person.id}
+        disabled={pending}
+        detail={'tag' in person ? <>
+          {person.email ? <span>{person.email}</span> : null}
+          <ClientTagBadge tag={person.tag} />
+        </> : person.title || 'Staff'}
+        onSelect={() => { void select(person.id); }}
+      />)}
+    </div>
+    {page && (page.pagination.totalCount > page.pagination.pageSize || query.page > 1)
+      ? <nav className={styles.pagination} aria-label={isClient ? 'Customer pages' : 'Staff choice pages'}>
+        <Button disabled={pending || query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}>Previous</Button>
+        <span>Page {query.page}</span>
+        <Button disabled={pending || query.page * page.pagination.pageSize >= page.pagination.totalCount}
+          onClick={() => setQuery({ ...query, page: query.page + 1 })}>Next</Button>
+      </nav>
+      : null}
+  </DialogFrame>;
+}

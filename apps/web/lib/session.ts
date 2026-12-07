@@ -650,6 +650,19 @@ export async function getSession(): Promise<WebSession | null> {
   return (await getSessionLookup()).session;
 }
 
+/** Bind temporary dashboard state to this authenticated workspace selection. */
+export async function getWorkspaceScope(session: WebSession, actorId: string): Promise<string> {
+  const store = await cookies();
+  const value = store.get(cookieName(session.mode === 'oidc' ? 'access' : 'development'))?.value;
+  if (!value) throw new Error('The workspace session is no longer available.');
+  const assisted = session.mode === 'oidc' ? session.assisted : undefined;
+
+  // A workspace switch replaces the encrypted cookie, including a switch back to the same shop.
+  return createHash('sha256')
+    .update(JSON.stringify([value, actorId, assisted?.tenantId ?? session.tenantId, assisted?.sessionId]))
+    .digest('base64url');
+}
+
 export function withTenant<T extends WebSession>(session: T, tenantId: string): T {
   const normalized = tenantId.trim();
   if (!normalized) throw new Error('A tenant is required.');

@@ -33,20 +33,36 @@ The shop handles fiscal documents through its existing process.
 Follow [shop setup](LOCAL-DEVELOPMENT.md#provision-the-first-pos-shop) and
 the [catalog design reference](DESIGN_SYSTEM.md#catalog-management).
 
+## Clients and staff
+
+- Active shop members can search Clients by name, email or phone. They can
+  register a client with a full name, add optional contact details, and set
+  a tag and avatar. New is the default tag. Keep clients with the same name
+  as separate records. An Owner or Admin can archive clients.
+- In Sell, search active customers by name, email or tag. Cashiers can
+  create a client in Clients and return to the current item, then choose the
+  client explicitly. They can change or remove the customer and leave the
+  sale as a walk-in. The temporary selection is scoped to the signed-in
+  shop and clears when the shop or session changes.
+- An Owner or Admin can register, search, edit and archive staff profiles.
+  Active staff appear as provider choices for a selected service. Staff
+  titles and client tags are labels. Use tenant membership to grant login
+  access. Staff contact details are visible in the manager directory.
+
+Follow the [directory and picker design](DESIGN_SYSTEM.md#clients-and-staff).
+
 ## Remaining counter-sale work
 
-1. Add Clients and Staff directories. A full name is enough to register a
-   client. Cashiers explicitly select or remove that client without changing
-   the basket. Staff profiles support service attribution and tips.
-2. Build a saved Current Sale. Repeat products increment quantities. Each
-   service occupies its own line. Keep the customer, staff and tip when
-   parking and resuming a ticket.
-3. Complete the sale once and issue an itemized, numbered receipt. Cash
+1. Build a saved Current Sale. Repeat products increment quantities. Each
+   service occupies its own line. Use active staff profiles for tip
+   attribution. Keep the customer, staff and tip when parking and resuming
+   a ticket.
+2. Complete the sale once and issue an itemized, numbered receipt. Cash
    validates the amount and shows change. Cashiers record Pix and card
    approved in the shop's existing payment tools. Card reader is available
    for any sale. A keyed or saved card requires an attached customer and the
    payment provider handles the card details.
-4. Reopen the receipt by number and check daily cash received less change.
+3. Reopen the receipt by number and check daily cash received less change.
    Preserve the sale amounts and payment method after catalog edits.
 
 Measure the first release by completing a walk-in and an identified sale,

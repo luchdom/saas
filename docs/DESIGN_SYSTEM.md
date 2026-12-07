@@ -16,7 +16,7 @@ NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN= npm run dev -- --hostname 127.0.0.1 --port 30
 ```
 
 Open [the component catalogue](http://127.0.0.1:3004/design-system). It
-demonstrates the Catalog card and form states with fictional data. It uses no
+demonstrates Catalog, Clients and Staff components with fictional data. It uses no
 merchant account or API. The route is available during local development.
 [Catalogue source](../apps/web/app/design-system/page.tsx)
 
@@ -58,3 +58,24 @@ location pricing mode. The pilot Catalog covers products and services.
 Compare both themes and matching viewports, with the reference at 1440 × 900
 and 390 × 844. Check a populated and empty category, add and edit, archive,
 tax validation, keyboard focus, and the resulting item in Sell.
+
+## Clients and staff
+
+Use the template's compact search, shared person cards and responsive grid.
+Each card shows the person’s avatar, full name and contact details, followed
+by the appropriate actions. Show the client tag or the staff job title
+alongside the name. Keep edit and archive actions visible on touch and
+keyboard. Ask for confirmation before archiving.
+
+Use a compact form in the template’s field order. The name is required.
+Staff have an optional job title. Email and phone are optional in both
+forms. The client form shows the four tag choices. Both forms share the
+eight labeled avatar colors. Focus Full name on opening and return focus
+to the triggering action on close. If archive removes that action, focus
+the directory search.
+
+In Sell, the customer row starts with Add customer and Walk-in sale. The
+picker shows names, emails and tags. The service provider picker uses the
+same avatar and row components with name and job title. Both dialogs focus
+search on opening and keep rows reachable on mobile. Verify light and dark
+theme at the same widths as Catalog.

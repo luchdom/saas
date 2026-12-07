@@ -32,7 +32,7 @@ function WorkspaceShell({
         tenantName: access.tenantName
       }}
       updateWorkspaceAction={updateWorkspaceAction}
-      workspaceNavigation>
+      workspaceNavigation peopleNavigation={access.session.mode === 'oidc'}>
       {children}
     </AppShell>
   );

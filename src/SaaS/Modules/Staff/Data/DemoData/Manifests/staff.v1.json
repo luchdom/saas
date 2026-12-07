@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1",
+  "items": [
+    {
+      "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201",
+      "id": "f1a2c3d4-e567-4812-9910-100000000001",
+      "fullName": "Cris Monte Claro",
+      "email": "cris@example.test",
+      "avatarColor": "#2563eb",
+      "title": "Personal shopper",
+      "createdAtUtc": "2026-12-07T00:00:00Z"
+    },
+    {
+      "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201",
+      "id": "f1a2c3d4-e567-4812-9910-100000000002",
+      "fullName": "Val Pôr do Sol",
+      "avatarColor": "#d97706",
+      "title": "Gift wrapping",
+      "createdAtUtc": "2026-12-07T00:00:00Z"
+    },
+    {
+      "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03202",
+      "id": "f1a2c3d4-e567-4812-9910-100000000003",
+      "fullName": "Sam Bairro Novo",
+      "avatarColor": "#7c3aed",
+      "title": "Gift wrapping",
+      "createdAtUtc": "2026-12-07T00:00:00Z"
+    }
+  ]
+}

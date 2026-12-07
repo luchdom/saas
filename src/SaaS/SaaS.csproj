@@ -30,6 +30,8 @@
     <EmbeddedResource Include="Shared\Configuration\DemoData\Manifests\published-demo.v1.json" />
     <EmbeddedResource Include="Modules\Tasks\Data\DemoData\Manifests\tasks.v1.json" />
     <EmbeddedResource Include="Modules\Catalog\Data\DemoData\Manifests\catalog.v1.json" />
+    <EmbeddedResource Include="Modules\Customers\Data\DemoData\Manifests\customers.v1.json" />
+    <EmbeddedResource Include="Modules\Staff\Data\DemoData\Manifests\staff.v1.json" />
   </ItemGroup>
 
   <Target Name="GetArchitectureCompilerSymbols" DependsOnTargets="AddImplicitDefineConstants"
