@@ -29,11 +29,19 @@ using SaaS.Modules.Catalog;
 using SaaS.Modules.Catalog.Data;
 using SaaS.Modules.Catalog.Data.DemoData;
 using SaaS.Modules.Catalog.Data.Repositories;
+using SaaS.Modules.Customers;
+using SaaS.Modules.Customers.Data;
+using SaaS.Modules.Customers.Data.DemoData;
+using SaaS.Modules.Customers.Data.Repositories;
 using SaaS.Modules.Memberships;
 using SaaS.Modules.Memberships.Data;
 using SaaS.Modules.Memberships.Data.DemoData;
 using SaaS.Modules.Memberships.Data.Repositories;
 using SaaS.Modules.Memberships.Services;
+using SaaS.Modules.Staff;
+using SaaS.Modules.Staff.Data;
+using SaaS.Modules.Staff.Data.DemoData;
+using SaaS.Modules.Staff.Data.Repositories;
 using SaaS.Modules.Tenants;
 using SaaS.Modules.Tenants.Data;
 using SaaS.Modules.Tenants.Data.DemoData;
@@ -170,12 +178,20 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPublishedDemoProfileCatalog, PublishedDemoProfileCatalog>();
         services.AddSingleton<ITasksDemoManifestCatalog, TasksDemoManifestCatalog>();
         services.AddSingleton<ICatalogDemoManifestCatalog, CatalogDemoManifestCatalog>();
+        services.AddSingleton<ICustomersDemoManifestCatalog, CustomersDemoManifestCatalog>();
+        services.AddSingleton<StaffDemoManifestCatalog>();
         services.AddSingleton<TasksDemoManifestValidator>();
         services.AddSingleton<IPublishedDemoManifestValidator>(provider =>
             provider.GetRequiredService<TasksDemoManifestValidator>());
         services.AddSingleton<CatalogDemoManifestValidator>();
         services.AddSingleton<IPublishedDemoManifestValidator>(provider =>
             provider.GetRequiredService<CatalogDemoManifestValidator>());
+        services.AddSingleton<CustomersDemoManifestValidator>();
+        services.AddSingleton<IPublishedDemoManifestValidator>(provider =>
+            provider.GetRequiredService<CustomersDemoManifestValidator>());
+        services.AddSingleton<StaffDemoManifestValidator>();
+        services.AddSingleton<IPublishedDemoManifestValidator>(provider =>
+            provider.GetRequiredService<StaffDemoManifestValidator>());
         services.AddScoped<IPublishedDemoSeedOrchestrator, PublishedDemoSeedOrchestrator>();
         services.AddScoped<IPublishedDemoManifestSeeder, AuthDemoManifestSeeder>();
         services.AddScoped<IPublishedDemoManifestSeeder, TenantsDemoManifestSeeder>();
@@ -183,6 +199,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPublishedDemoManifestSeeder, BillingDemoManifestSeeder>();
         services.AddScoped<IPublishedDemoManifestSeeder, TasksDemoManifestSeeder>();
         services.AddScoped<IPublishedDemoManifestSeeder, CatalogDemoManifestSeeder>();
+        services.AddScoped<IPublishedDemoManifestSeeder, CustomersDemoManifestSeeder>();
+        services.AddScoped<IPublishedDemoManifestSeeder, StaffDemoManifestSeeder>();
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddRateLimiter(options =>
@@ -282,12 +300,23 @@ public static class ServiceCollectionExtensions
             options.UseNpgsql(connectionString,
                 npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Memberships")));
 
+        services.AddDbContext<CustomersDbContext>(options =>
+            options.UseNpgsql(connectionString,
+                npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Customers")));
+
+        services.AddDbContext<StaffDbContext>(options =>
+            options.UseNpgsql(connectionString,
+                npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Staff")));
+
         services.AddScoped<ITaskItemRepository, TaskItemRepository>();
         services.AddScoped<ITaskItemDeletionRepository, TaskItemRepository>();
         services.AddScoped<ICatalogRepository, CatalogRepository>();
         services.AddScoped<CatalogManagementAccess>();
         services.AddScoped<CatalogMutationAuthorization>();
         services.AddScoped<ICatalogManagementRepository, CatalogManagementRepository>();
+        services.AddScoped<PeopleDirectoryAccess>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IStaffRepository, StaffRepository>();
         services.AddScoped<IMembershipAuthorityReader, MembershipRepository>();
         services.AddScoped<TenantRepository>();
         services.AddScoped<ITenantRepository>(provider => provider.GetRequiredService<TenantRepository>());

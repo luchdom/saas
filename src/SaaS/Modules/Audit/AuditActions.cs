@@ -16,12 +16,20 @@ public static class AuditActions
     public const string CatalogItemCreated = "catalog.manage.item.created";
     public const string CatalogItemUpdated = "catalog.manage.item.updated";
     public const string CatalogItemArchived = "catalog.manage.item.archived";
+    public const string CustomerCreated = "customers.profile.created";
+    public const string CustomerUpdated = "customers.profile.updated";
+    public const string CustomerArchived = "customers.profile.archived";
+    public const string StaffCreated = "staff.profile.created";
+    public const string StaffUpdated = "staff.profile.updated";
+    public const string StaffArchived = "staff.profile.archived";
 
     public static bool IsDefined(string action) => action is Login or PosShopProvisioned or
         AssistedAccessRequested or AssistedAccessStarted or AssistedAccessDenied or
         AssistedAccessExpired or AssistedAccessEnded or MembershipAdded or
         MembershipRoleChanged or MembershipDeactivated or CatalogTaxRateRegistered or
-        CatalogItemCreated or CatalogItemUpdated or CatalogItemArchived;
+        CatalogItemCreated or CatalogItemUpdated or CatalogItemArchived or
+        CustomerCreated or CustomerUpdated or CustomerArchived or
+        StaffCreated or StaffUpdated or StaffArchived;
 
     public static bool IsAssistedAccess(string action) => action is
         AssistedAccessRequested or AssistedAccessStarted or AssistedAccessDenied or

@@ -36,8 +36,8 @@ export function useAssistedAccessPresentation() { return useContext(AssistedAcce
 const destinations = [
   { label: 'Sell', href: '/dashboard', icon: SellIcon, availability: 'available' },
   { label: 'Schedule', href: undefined, icon: ScheduleIcon, availability: 'coming-soon' },
-  { label: 'Clients', href: undefined, icon: ClientsIcon, availability: 'coming-soon' },
-  { label: 'Staff', href: undefined, icon: StaffIcon, availability: 'coming-soon' },
+  { label: 'Clients', href: '/dashboard/clients', icon: ClientsIcon, availability: 'available' },
+  { label: 'Staff', href: '/dashboard/staff', icon: StaffIcon, availability: 'available' },
   { label: 'Catalog', href: undefined, icon: CatalogIcon, availability: 'coming-soon' },
   { label: 'Reports', href: undefined, icon: ReportsIcon, availability: 'coming-soon' }
 ] as const satisfies ReadonlyArray<{
@@ -52,25 +52,30 @@ interface AppShellProps {
   children: React.ReactNode;
   heading: string;
   subheading?: string;
-  layout?: 'page' | 'sell' | 'catalog';
+  layout?: 'page' | 'sell' | 'catalog' | 'directory';
   contextLabel?: string;
   platformRole?: PlatformRole;
   workspace?: { memberships: ProfileTenantMembership[]; tenantId: string; tenantName: string };
   updateWorkspaceAction?: (state: WorkspaceActionState, formData: FormData) => Promise<WorkspaceActionState>;
   workspaceNavigation?: boolean;
+  peopleNavigation?: boolean;
 }
 
 function DestinationList({
   mobile = false,
   pathname,
   canOpenCatalog,
+  canOpenClients,
+  canOpenStaff,
   onNavigate
-}: Readonly<{ mobile?: boolean; pathname: string; canOpenCatalog: boolean; onNavigate?: () => void }>) {
+}: Readonly<{ mobile?: boolean; pathname: string; canOpenCatalog: boolean; canOpenClients: boolean; canOpenStaff: boolean; onNavigate?: () => void }>) {
   return (
     <div className={mobile ? styles.mobileDestinationList : styles.destinationList}>
       {destinations.map(destination => {
         const Icon = destination.icon;
         if (destination.label === 'Catalog' && !canOpenCatalog) return null;
+        if (destination.label === 'Clients' && !canOpenClients) return null;
+        if (destination.label === 'Staff' && !canOpenStaff) return null;
         const href = destination.label === 'Catalog' ? '/dashboard/catalog' : destination.href;
         return (
           <PosRailDestination
@@ -129,7 +134,8 @@ export function AppShell({
   platformRole,
   workspace,
   updateWorkspaceAction,
-  workspaceNavigation = false
+  workspaceNavigation = false,
+  peopleNavigation = false
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -148,6 +154,9 @@ export function AppShell({
   const currentMembership = workspace ? activeMembershipById(workspace.memberships, workspace.tenantId) : undefined;
   const showMemberAdministrationEntry = !assisted && platformRole === 'User' &&
     (currentMembership?.role === 'Owner' || currentMembership?.role === 'Admin');
+  const canOpenClients = peopleNavigation && !assisted && platformRole === 'User' &&
+    (showMemberAdministrationEntry || currentMembership?.role === 'Member');
+  const canOpenStaff = peopleNavigation && showMemberAdministrationEntry;
   useEffect(() => { setAssisted(contextAssisted); if (contextAssisted?.kind === 'terminal') { router.replace('/auth/assisted-recover'); return; } if (contextAssisted?.kind === 'transient') void loadAssistedAccessPresentationAction().then(result => { if (result.outcome === 'accepted') setAssisted({ kind: 'active', actorId: result.actorId, actorName: result.actorName, actorRole: result.actorRole, effectiveName: result.effectiveName, tenantRole: result.tenantRole, tenantName: result.tenantName, expiresAt: result.expiresAt }); else if (result.outcome === 'recovered') router.replace('/auth/assisted-recover'); }); }, [contextAssisted, router]);
   useEffect(() => { if (assisted?.kind !== 'active') return; const delay = Math.max(1_000, Math.min(60_000, assisted.expiresAt * 1000 - Date.now() + 250)); const timer = window.setTimeout(() => { void loadAssistedAccessPresentationAction().then(result => { if (result.outcome === 'accepted') setAssisted({ kind: 'active', actorId: result.actorId, actorName: result.actorName, actorRole: result.actorRole, effectiveName: result.effectiveName, tenantRole: result.tenantRole, tenantName: result.tenantName, expiresAt: result.expiresAt }); else if (result.outcome === 'recovered') router.replace('/support/assisted-access?assisted=recovered'); else setAssisted({ kind: 'transient' }); }); }, delay); return () => window.clearTimeout(timer); }, [assisted, router]);
 
@@ -176,7 +185,7 @@ export function AppShell({
       {showNavigation ? (
         <nav className={styles.rail} aria-label="POS workspace" data-testid="desktop-navigation-rail">
           <div className={styles.logo} aria-hidden="true">A</div>
-          <DestinationList pathname={pathname} canOpenCatalog={showMemberAdministrationEntry} />
+          <DestinationList pathname={pathname} canOpenCatalog={showMemberAdministrationEntry} canOpenClients={canOpenClients} canOpenStaff={canOpenStaff} />
           <div className={styles.railSpacer} />
           <div className={styles.themeRailButton}><ThemeModeToggle /></div>
         </nav>
@@ -322,7 +331,7 @@ export function AppShell({
           </div>
           <div className={styles.drawerBody}>
             <nav aria-label="POS workspace">
-              <DestinationList mobile pathname={pathname} canOpenCatalog={showMemberAdministrationEntry} onNavigate={() => setMobileOpen(false)} />
+              <DestinationList mobile pathname={pathname} canOpenCatalog={showMemberAdministrationEntry} canOpenClients={canOpenClients} canOpenStaff={canOpenStaff} onNavigate={() => setMobileOpen(false)} />
             </nav>
             {showMemberAdministrationEntry || canOpenAssistedAccess ? (
               <div className={styles.drawerOperatorAction}>

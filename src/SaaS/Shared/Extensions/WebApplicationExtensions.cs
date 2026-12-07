@@ -6,7 +6,9 @@ using SaaS.Modules.Audit.Data;
 using SaaS.Modules.Auth.Data;
 using SaaS.Modules.Billing.Data;
 using SaaS.Modules.Catalog.Data;
+using SaaS.Modules.Customers.Data;
 using SaaS.Modules.Memberships.Data;
+using SaaS.Modules.Staff.Data;
 using SaaS.Modules.Tenants.Data;
 using SaaS.Modules.Tenants.ProvisionPosShop;
 using SaaS.Modules.Tasks.Data;
@@ -44,6 +46,8 @@ public static class WebApplicationExtensions
         var catalogDbContext = services.GetRequiredService<CatalogDbContext>();
         var tenantsDbContext = services.GetRequiredService<TenantsDbContext>();
         var membershipsDbContext = services.GetRequiredService<MembershipsDbContext>();
+        var customersDbContext = services.GetRequiredService<CustomersDbContext>();
+        var staffDbContext = services.GetRequiredService<StaffDbContext>();
         var demoOptions = services.GetRequiredService<IOptionsMonitor<DemoModeOptions>>().CurrentValue;
 
         await RunWithDemoSetupLockAsync(services, demoOptions, async () =>
@@ -57,6 +61,8 @@ public static class WebApplicationExtensions
                 await catalogDbContext.Database.MigrateAsync();
                 await tenantsDbContext.Database.MigrateAsync();
                 await membershipsDbContext.Database.MigrateAsync();
+                await customersDbContext.Database.MigrateAsync();
+                await staffDbContext.Database.MigrateAsync();
             }
 
             if (seed)
@@ -87,6 +93,8 @@ public static class WebApplicationExtensions
         var catalogDbContext = services.GetRequiredService<CatalogDbContext>();
         var tenantsDbContext = services.GetRequiredService<TenantsDbContext>();
         var membershipsDbContext = services.GetRequiredService<MembershipsDbContext>();
+        var customersDbContext = services.GetRequiredService<CustomersDbContext>();
+        var staffDbContext = services.GetRequiredService<StaffDbContext>();
 
         await RunWithDemoSetupLockAsync(services, demoOptions, async () =>
         {
@@ -97,6 +105,8 @@ public static class WebApplicationExtensions
             await catalogDbContext.Database.MigrateAsync();
             await tenantsDbContext.Database.MigrateAsync();
             await membershipsDbContext.Database.MigrateAsync();
+            await customersDbContext.Database.MigrateAsync();
+            await staffDbContext.Database.MigrateAsync();
             await SeedAsync(services, options.SeedReferenceData || demoOptions.Enabled, demoOptions);
         });
     }

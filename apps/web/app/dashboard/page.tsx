@@ -7,7 +7,7 @@ import { NoticeBanner } from '../../components/ui/notice-banner';
 import { UnauthenticatedGateway, type GatewayRecovery } from '../../components/unauthenticated-gateway';
 import { isForbiddenCatalogFailure, loadCatalogPage } from '../../lib/catalog';
 import type { LoadCatalogResult } from '../../lib/catalog-contracts';
-import { getAuthConfig, getSessionLookup, isDemoModeEnabled } from '../../lib/session';
+import { getAuthConfig, getSessionLookup, getWorkspaceScope, isDemoModeEnabled } from '../../lib/session';
 import { resolveWorkspace } from '../../lib/workspace';
 import { loadPosShop } from '../../lib/pos-shop';
 import { updateWorkspaceAction } from '../workspace-actions';
@@ -73,6 +73,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     initialCatalog = { outcome: isForbiddenCatalogFailure(error) ? 'forbidden' : 'retry' };
   }
 
+  const scope = await getWorkspaceScope(workspace.session, workspace.profile.userId);
+  const peopleEnabled = workspace.session.mode === 'oidc' && !workspace.session.assisted && workspace.profile.platformRole === 'User';
   return (
     <AppShell
       accountName={workspace.profile.accountDisplayName}
@@ -81,13 +83,16 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       platformRole={workspace.profile.platformRole}
       workspace={{ memberships: workspace.memberships, tenantId: workspace.session.tenantId, tenantName: workspace.tenantName }}
       updateWorkspaceAction={updateWorkspaceAction}
+      peopleNavigation={peopleEnabled}
       workspaceNavigation>
       <AnalyticsIdentity userId={workspace.profile.userId} tenantId={workspace.session.tenantId} platformRole={workspace.profile.platformRole} />
       {workspace.session.mode === 'development' ? <NoticeBanner severity="warning">Simulated development context is active.</NoticeBanner> : null}
       <SellCatalog
-        key={workspace.session.tenantId}
+        key={scope}
         initialResult={initialCatalog}
         tenantId={workspace.session.tenantId}
+        workspaceScope={scope}
+        peopleEnabled={peopleEnabled}
         tenantName={workspace.tenantName}
         shop={await shopRequest}
         accountName={workspace.profile.accountDisplayName}

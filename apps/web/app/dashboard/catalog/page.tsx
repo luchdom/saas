@@ -42,7 +42,7 @@ export default async function CatalogPage() {
 
   return <AppShell accountName={workspace.profile.accountDisplayName} heading="Catalog" layout={hasManagerLayout ? 'catalog' : 'page'}
     platformRole={workspace.profile.platformRole} workspace={{ memberships: workspace.memberships, tenantId, tenantName: workspace.tenantName }}
-    updateWorkspaceAction={updateWorkspaceAction} workspaceNavigation>
+    updateWorkspaceAction={updateWorkspaceAction} workspaceNavigation peopleNavigation={workspace.session.mode === 'oidc'}>
     <AnalyticsIdentity userId={workspace.profile.userId} tenantId={tenantId} platformRole={workspace.profile.platformRole}/>
     {isDemoModeEnabled() ? <NoticeBanner severity="warning">Published demo · sample data only</NoticeBanner> : null}
     {content}

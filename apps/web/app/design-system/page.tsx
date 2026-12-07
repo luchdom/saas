@@ -2,6 +2,7 @@ import { Box, Typography } from '@mui/material';
 import { notFound } from 'next/navigation';
 import { ThemeModeToggle } from '../../components/theme-mode-toggle';
 import { CatalogExamples } from './catalog-examples';
+import { PeopleExamples } from './people-examples';
 
 export default function DesignSystemPage() {
   if (process.env.NODE_ENV !== 'development') notFound();
@@ -13,6 +14,8 @@ export default function DesignSystemPage() {
       </Box>
       <Typography variant="h2" component="h2" sx={{ mt: 4, mb: 2 }}>Catalog</Typography>
       <CatalogExamples/>
+      <Typography variant="h2" component="h2" sx={{ mt: 4, mb: 2 }}>Clients and staff</Typography>
+      <PeopleExamples/>
     </Box>
   );
 }

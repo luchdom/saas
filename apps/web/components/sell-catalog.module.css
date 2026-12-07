@@ -438,21 +438,27 @@
   text-align: left;
 }
 
+.customer:not(:disabled) { cursor: pointer; }
+.customer:not(:disabled):hover { border-color: var(--aura-border-strong); }
+
 .customerAvatar {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
+  flex: 0 0 34px;
   border-radius: 50%;
   background: var(--aura-surface-3);
   color: var(--aura-text-3);
 }
 
 .customerAvatar svg, .customerChevron { width: 18px; height: 18px; }
-.customerChevron { color: var(--aura-text-3); }
-.customerText { display: grid; flex: 1; line-height: 1.25; }
+.customerChevron { flex-shrink: 0; color: var(--aura-text-3); }
+.customerText { display: grid; flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .customerText strong { font-size: 13.5px; font-weight: 650; }
-.customerText span { color: var(--aura-text-3); font-size: 12px; }
+.customerText > span { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; color: var(--aura-text-3); font-size: 12px; }
+.customerText > span > span:first-child { min-width: 0; }
+.peopleRetry { margin-top: 10px; }
 
 .ticketLines { flex: 1; overflow: auto; padding: 10px 12px; }
 .ticketLine {
@@ -463,8 +469,40 @@
   border-radius: 12px;
 }
 
-.ticketLineName { display: grid; flex: 1; }
-.ticketLineName span { color: var(--aura-text-3); font-size: 12px; }
+.ticketLineName { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ticketLineName > span { color: var(--aura-text-3); font-size: 12px; }
+
+.provider {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--aura-border);
+  border-radius: 999px;
+  background: var(--aura-surface-2);
+  color: var(--aura-text-2);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+
+.provider:not(:disabled) { cursor: pointer; }
+.provider:not(:disabled):hover { border-color: var(--aura-border-strong); }
+.provider > svg { width: 12px; height: 12px; flex-shrink: 0; }
+.providerPlaceholder { display: grid; width: 20px; height: 20px; flex: 0 0 20px; place-items: center; border-radius: 50%; background: var(--aura-surface-3); }
+
+.pickerSubtitle { margin: -3px 0 14px; color: var(--aura-text-3); font-size: 13px; }
+.peopleChoices { display: grid; gap: 6px; max-height: 320px; margin-top: 10px; padding: 2px; overflow: auto; }
+.pickerEmpty { padding: 10px 6px; color: var(--aura-text-3); }
+.removeCustomer { margin-top: 8px; }
+
+@media (pointer: coarse) {
+  .provider { min-height: 44px; }
+}
 
 .ticketEmpty {
   display: flex;

@@ -90,7 +90,13 @@ for (const rule of [
   'href="/support/assisted-access"'
 ]) ok(shell.includes(rule), `Contextual Members navigation contract is missing: ${rule}`);
 ok(shell.indexOf('href="/dashboard/members"') < shell.indexOf('href="/support/assisted-access"'), 'Members must precede Assisted access in contextual actions.');
-ok(shell.includes("{ label: 'Staff', href: undefined") && !shell.includes("{ label: 'Members'"), 'The fixed Staff destination was replaced.');
+ok(!shell.includes("{ label: 'Members'"), 'Account membership administration replaced a POS destination.');
+for (const rule of [
+  "{ label: 'Staff', href: '/dashboard/staff'",
+  'const canOpenStaff = peopleNavigation && showMemberAdministrationEntry',
+  "if (destination.label === 'Staff' && !canOpenStaff) return null"
+]) ok(shell.includes(rule), `Staff directory navigation contract is missing: ${rule}`);
+ok(shell.match(/canOpenStaff=\{canOpenStaff\}/g)?.length === 2, 'Staff role gating must apply to desktop and mobile navigation.');
 ok(shellStyles.includes(".operatorAction[aria-current='page']") && shellStyles.includes(".drawerOperatorActionButton[aria-current='page']"), 'Contextual action lacks current-page presentation.');
 
 for (const rule of [

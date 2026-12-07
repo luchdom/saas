@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1",
+  "customers": [
+    {
+      "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201",
+      "id": "e5be7a62-cd6d-4bb4-9c6e-948770c49801",
+      "fullName": "Joana Exemplo",
+      "email": "joana@example.test",
+      "phone": null,
+      "avatarColor": "#7c3aed",
+      "tag": "Regular",
+      "createdAtUtc": "2026-04-04T00:00:00Z",
+      "updatedAtUtc": "2026-04-04T00:00:00Z"
+    },
+    {
+      "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201",
+      "id": "e5be7a62-cd6d-4bb4-9c6e-948770c49802",
+      "fullName": "Caio Modelo",
+      "email": null,
+      "phone": null,
+      "avatarColor": "#16a34a",
+      "tag": "New",
+      "createdAtUtc": "2026-04-04T00:00:00Z",
+      "updatedAtUtc": "2026-04-04T00:00:00Z"
+    },
+    {
+      "tenantId": "4f6ec8df-c4f4-4577-9fb5-4cbbfcb03202",
+      "id": "e5be7a62-cd6d-4bb4-9c6e-948770c49803",
+      "fullName": "Rita Amostra",
+      "email": "rita@example.test",
+      "phone": null,
+      "avatarColor": "#0891b2",
+      "tag": "VIP",
+      "createdAtUtc": "2026-04-04T00:00:00Z",
+      "updatedAtUtc": "2026-04-04T00:00:00Z"
+    }
+  ]
+}

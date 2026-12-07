@@ -28,7 +28,9 @@ using SaaS.Modules.Auth.Data.Entities;
 using SaaS.Modules.Billing.Data;
 using SaaS.Modules.Billing.Data.Entities;
 using SaaS.Modules.Catalog.Data;
+using SaaS.Modules.Customers.Data;
 using SaaS.Modules.Memberships.Data;
+using SaaS.Modules.Staff.Data;
 using SaaS.Modules.Tenants.Data;
 using SaaS.Modules.Tenants.Data.Entities;
 using SaaS.Modules.Tasks.Data;
@@ -2303,6 +2305,12 @@ public sealed class AuthWebApplicationFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<CatalogDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<CatalogDbContext>>();
             services.RemoveAll<CatalogDbContext>();
+            services.RemoveAll<DbContextOptions<CustomersDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<CustomersDbContext>>();
+            services.RemoveAll<CustomersDbContext>();
+            services.RemoveAll<DbContextOptions<StaffDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<StaffDbContext>>();
+            services.RemoveAll<StaffDbContext>();
             services.RemoveAll<DbContextOptions<BillingDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<BillingDbContext>>();
             services.RemoveAll<BillingDbContext>();
@@ -2313,6 +2321,8 @@ public sealed class AuthWebApplicationFactory : WebApplicationFactory<Program>
             services.AddDbContext<MembershipsDbContext>(options => options.UseInMemoryDatabase(membershipsDatabaseName));
             services.AddDbContext<TasksDbContext>(options => options.UseInMemoryDatabase(tasksDatabaseName));
             services.AddDbContext<CatalogDbContext>(options => options.UseInMemoryDatabase(catalogDatabaseName));
+            services.AddDbContext<CustomersDbContext>(options => options.UseInMemoryDatabase($"{databaseName}-customers"));
+            services.AddDbContext<StaffDbContext>(options => options.UseInMemoryDatabase($"{databaseName}-staff"));
             services.AddDbContext<BillingDbContext>(options => options.UseInMemoryDatabase(billingDatabaseName));
             services.AddSingleton<IEmailSender>(EmailSender);
             if (timeProvider is not null)

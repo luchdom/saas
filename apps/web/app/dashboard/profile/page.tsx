@@ -162,7 +162,7 @@ export default async function ProfilePage() {
       platformRole={workspace.profile.platformRole}
       workspace={{ memberships: workspace.memberships, tenantId: workspace.session.tenantId, tenantName: workspace.tenantName }}
       updateWorkspaceAction={updateWorkspaceAction}
-      workspaceNavigation>
+      workspaceNavigation peopleNavigation={workspace.session.mode === 'oidc'}>
       <AnalyticsIdentity userId={workspace.profile.userId} tenantId={workspace.session.tenantId} platformRole={workspace.profile.platformRole} />
       <AccountProfile
         accountName={workspace.profile.accountDisplayName}

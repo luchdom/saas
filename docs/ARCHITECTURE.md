@@ -32,7 +32,7 @@ The repo now includes a standalone web app under `apps/web`:
 - Next.js App Router
 - MUI theme and shell
 - public, server-rendered and session-agnostic landing at `/` with hosted sign-in and a protected workspace at `/dashboard`
-- authenticated `/dashboard` shell with server-authorized merchant context, responsive POS navigation, tenant-scoped Sell and Catalog management
+- authenticated `/dashboard` shell with server-authorized merchant context, responsive POS navigation, tenant-scoped Sell, Catalog, Clients and Staff
 - local development `/design-system` catalogue for shared UI and sample states
 - server-side backend adapter in `apps/web/lib/backend.ts`
 - server-owned PKCE and encrypted cookie session boundary in `apps/web/lib/session.ts`
@@ -85,6 +85,8 @@ The repo now includes:
 - module-owned `AuthDbContext` under `Modules/Auth/Data`
 - module-owned `BillingDbContext` under `Modules/Billing/Data`
 - module-owned `CatalogDbContext` under `Modules/Catalog/Data`
+- module-owned `CustomersDbContext` under `Modules/Customers/Data`
+- module-owned `StaffDbContext` under `Modules/Staff/Data`
 - module-owned `TasksDbContext` under `Modules/Tasks/Data`
 - module-owned `TenantsDbContext` under `Modules/Tenants/Data`
 - module-owned `MembershipsDbContext` under `Modules/Memberships/Data`
@@ -172,6 +174,34 @@ Use request completion logs and the returned correlation ID to diagnose
 validations or permission failures. Catalog audit records capture operation,
 actor and merchant, with no form values. Use the existing scoped
 [observability tools](OBSERVABILITY.md#verification).
+
+### Client and staff profiles
+
+`Modules/Customers` and `Modules/Staff` own their profile tables and
+migration histories. All profile and picker routes under `/api/clients`
+and `/api/staff` require an OpenIddict bearer token, a persisted ordinary
+account and active tenant membership. Any member can search, register and
+edit clients. Only Owners and Admins can archive clients and view or
+manage the full Staff directory. Cashiers receive active staff IDs, names,
+job titles and avatar colors from the picker. Platform operators and
+assisted sessions have no People access.
+
+Reads and writes use the authorized tenant and a tenant-scoped profile ID.
+Writes recheck account and membership authority inside the transaction,
+including locks on tenant, account and membership state. A create request
+can be retried without writing another row. Edits and archives check the
+version. Archive keeps the profile ID and hides the record from both
+directories and pickers. Future completed sales retain their own receipt
+data. Successful changes and their fixed audit actions commit together.
+Search terms, names and contact details stay out of audit and request logs.
+
+The dashboard keeps one active item and optional customer or service
+provider in memory. Actions compare the authorized workspace and a
+server-derived session scope before reading a directory. A workspace
+change resets the draft. Selection and return to Sell recheck active
+profiles. A missing or archived profile is removed from the draft and the
+line stays available. Published demo mode uses separate embedded, module-owned
+manifests validated against the core fictional tenant keys.
 
 ## Platform Roles
 
