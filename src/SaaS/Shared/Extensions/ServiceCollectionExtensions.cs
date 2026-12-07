@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Options;
@@ -37,6 +38,7 @@ using SaaS.Modules.Tenants;
 using SaaS.Modules.Tenants.Data;
 using SaaS.Modules.Tenants.Data.DemoData;
 using SaaS.Modules.Tenants.Data.Repositories;
+using SaaS.Modules.Tenants.ProvisionPosShop;
 using SaaS.Modules.Tasks;
 using SaaS.Modules.Tasks.Data;
 using SaaS.Modules.Tasks.Data.DemoData;
@@ -107,6 +109,7 @@ public static class ServiceCollectionExtensions
             {
                 options.Enabled = bool.TryParse(demoModeValue, out var enabled) && enabled;
                 options.Password = configuration[DemoModeOptions.PasswordKey] ?? string.Empty;
+                options.LocalAutofillEnabled = configuration[DemoModeOptions.LocalAutofillKey] == "true";
             })
             .Validate(_options =>
                     string.IsNullOrWhiteSpace(demoModeValue) || bool.TryParse(demoModeValue, out var _),
@@ -148,7 +151,18 @@ public static class ServiceCollectionExtensions
     {
         services.AddFastEndpoints();
         services.AddRazorPages(options =>
-            options.Conventions.AddAreaPageRoute("Identity", "/Account/Login", "/Account/Verify"));
+            options.Conventions.AddAreaPageRouteModelConvention("Identity", "/Account/Login", model =>
+            {
+                // Registration redirects here explicitly. Sign-in links use the page's canonical route.
+                model.Selectors.Add(new SelectorModel
+                {
+                    AttributeRouteModel = new AttributeRouteModel
+                    {
+                        Template = "/Account/Verify",
+                        SuppressLinkGeneration = true
+                    }
+                });
+            }));
         services.AddMediatR(config => config.RegisterServicesFromAssemblyContaining<Program>());
         services.AddHttpContextAccessor();
         services.AddSingleton(TimeProvider.System);
@@ -271,9 +285,16 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITaskItemRepository, TaskItemRepository>();
         services.AddScoped<ITaskItemDeletionRepository, TaskItemRepository>();
         services.AddScoped<ICatalogRepository, CatalogRepository>();
+        services.AddScoped<CatalogManagementAccess>();
+        services.AddScoped<CatalogMutationAuthorization>();
+        services.AddScoped<ICatalogManagementRepository, CatalogManagementRepository>();
+        services.AddScoped<IMembershipAuthorityReader, MembershipRepository>();
         services.AddScoped<TenantRepository>();
         services.AddScoped<ITenantRepository>(provider => provider.GetRequiredService<TenantRepository>());
         services.AddScoped<IMembershipTenantReader>(provider => provider.GetRequiredService<TenantRepository>());
+        services.AddScoped<IPosShopReader, PosShopReader>();
+        services.AddScoped<IPosShopProvisioner, PosShopProvisioner>();
+        services.AddScoped<IInitialOwnerMembershipWriter, InitialOwnerMembershipWriter>();
         services.AddScoped<IMembershipRepository, MembershipRepository>();
         services.AddScoped<MembershipMutationContextService>();
         services.AddScoped<ITenantSubscriptionRepository, TenantSubscriptionRepository>();

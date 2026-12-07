@@ -1,10 +1,14 @@
 using Ardalis.Result;
 using MediatR;
 using SaaS.Infrastructure.Tenancy;
+using SaaS.Modules.Tenants;
 
 namespace SaaS.Modules.Catalog.ListCatalog;
 
-public sealed class ListCatalogHandler(ICatalogRepository repository, ITenantAccessService tenantAccessService)
+public sealed class ListCatalogHandler(
+    ICatalogRepository repository,
+    ITenantAccessService tenantAccessService,
+    IPosShopReader? shopReader = null)
     : IRequestHandler<ListCatalogQuery, Result<CatalogListPage>>
 {
     public async Task<Result<CatalogListPage>> Handle(ListCatalogQuery request, CancellationToken cancellationToken)
@@ -24,7 +28,19 @@ public sealed class ListCatalogHandler(ICatalogRepository repository, ITenantAcc
                 return Result<CatalogListPage>.Invalid(new ValidationError { Identifier = nameof(request.Type), ErrorMessage = "Unsupported catalog type." });
             type = parsedType;
         }
-        return Result<CatalogListPage>.Success(await repository.ListAsync(new CatalogListCriteria(
-            tenantAccess.Value.TenantId, type, request.Search, request.Page, request.PageSize), cancellationToken));
+        var tenantId = tenantAccess.Value.TenantId;
+        var page = await repository.ListAsync(new CatalogListCriteria(
+            tenantId, type, request.Search, request.Page, request.PageSize), cancellationToken);
+        if (page.Items.All(item => item.TaxRateId is null))
+            return Result<CatalogListPage>.Success(page);
+
+        var shop = shopReader is null ? null : await shopReader.GetAsync(tenantId, cancellationToken);
+        if (shop is null)
+            return Result<CatalogListPage>.Error("Shop pricing is unavailable.");
+
+        return Result<CatalogListPage>.Success(page with
+        {
+            Items = page.Items.Select(item => item with { DisplayAmount = CatalogPricing.PayablePrice(item, shop.PricesIncludeTax) }).ToArray()
+        });
     }
 }

@@ -1,0 +1,108 @@
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.header {
+  flex: 0 0 auto;
+  padding: 22px 28px 16px;
+  border-bottom: 1px solid var(--aura-border);
+  background: var(--aura-surface);
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.titleRow h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 820;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+
+.titleRow p {
+  margin: 3px 0 0;
+  color: var(--aura-text-3);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.headerActions, .categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.headerActions button {
+  min-height: 44px;
+}
+
+.search {
+  width: min(100%, 380px);
+}
+
+.search :global(.MuiOutlinedInput-root) {
+  min-height: 44px;
+  background: var(--aura-surface-2);
+}
+
+.categories {
+  margin-top: 14px;
+}
+
+.categories button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-pill);
+  color: var(--aura-text-2);
+  background: var(--aura-surface-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.categories button > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3b82f6;
+}
+
+.categories button[data-type='Service'] > span { background: #ec4899; }
+
+.categories button[aria-pressed='true'] {
+  color: var(--aura-surface);
+  background: var(--aura-text);
+  border-color: var(--aura-text);
+}
+
+.categories button:focus-visible {
+  outline: 2px solid var(--aura-brand);
+  outline-offset: 2px;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 28px 40px;
+  overflow: auto;
+}
+
+@media (max-width: 640px) {
+  .header, .body { padding-inline: 16px; }
+}

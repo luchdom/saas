@@ -32,7 +32,8 @@ The repo now includes a standalone web app under `apps/web`:
 - Next.js App Router
 - MUI theme and shell
 - public, server-rendered and session-agnostic landing at `/` with hosted sign-in and a protected workspace at `/dashboard`
-- authenticated `/dashboard` shell with server-authorized merchant context, responsive POS navigation, a tenant-scoped Sell catalog selection surface, and no platform diagnostics or Tasks reference UI
+- authenticated `/dashboard` shell with server-authorized merchant context, responsive POS navigation, tenant-scoped Sell and Catalog management
+- local development `/design-system` catalogue for shared UI and sample states
 - server-side backend adapter in `apps/web/lib/backend.ts`
 - server-owned PKCE and encrypted cookie session boundary in `apps/web/lib/session.ts`
 
@@ -44,7 +45,7 @@ Frontend PostHog access is isolated behind `apps/web/lib/analytics.ts` and one r
 
 The intended browser flow is Authorization Code + PKCE with account UI hosted by the authorization server:
 
-1. The public retail-first `/` landing never discovers or displays session state. It renders the frozen template's static marketing content; **Sign in** uses `/auth/login?returnTo=/dashboard`, while **Start free** and trial actions use `/auth/register?returnTo=/dashboard`. These actions start the hosted flow without loading protected data. Direct `/dashboard` access still resumes a valid app session or renders the POS gateway; malformed, partial, or expired app-session cookies are cleared through a server route and receive only a generic recovery message.
+1. The public `/` landing starts hosted **Sign in** and **Create an account** without loading protected data. Direct `/dashboard` access resumes a valid app session or renders the POS gateway. A server route clears malformed, partial or expired sessions and shows a generic recovery message.
 2. Sign in or Create account starts a server-owned Next.js transaction with a validated local return location. Next.js redirects the browser to `/connect/authorize` with PKCE, state, and nonce; Create account hands that authorization request to the server-hosted `/Account/Register` route.
 3. The authorization server challenges unauthenticated users to its server-rendered `/Account/Login` Razor Page.
 4. Credentials are posted only to the authorization server, which creates its ASP.NET Core Identity cookie and resumes authorization.
@@ -57,12 +58,20 @@ OpenIddict uses repository-safe development certificates only in Development. Ev
 
 Registration, verification, and password-recovery pages are also hosted by the authorization server. The Next.js app initiates login/logout and handles the callback; it must not implement credential forms that call a JSON password-login API. Resource APIs receive bearer tokens, never passwords.
 
+The registration confirmation URL `/Account/Verify` is an inbound Razor
+route. Sign-in links generate the canonical `/Account/Login` route and
+preserve the request to continue authorization.
+
 The arbitrary user/tenant/role picker remains only as visibly labeled local scaffolding under `next dev`. It is not a fallback for a missing, expired, partial, or invalid PKCE session, and it is unavailable from a production build.
 
 ### Published demo mode
 
-The demo sign-in selector fills only the profile email. The operator supplies
-the demo password separately. Use a dedicated database for sample data.
+By default, the demo selector fills the profile email and the operator
+supplies the password. Development can also opt in to filling the disposable
+demo password when both configured origins are loopback and the request
+matches the configured issuer's scheme and authority. Those login responses
+use `Cache-Control: no-store`. Use a dedicated database for sample data.
+[Local environment settings](LOCAL-DEVELOPMENT.md#use-fictional-demo-data)
 
 The application permits deterministic sample data in a published boilerplate demonstration only when `SAAS_DEMO_MODE` is explicitly enabled. Demo tenants, memberships, Identity accounts, roles, subscriptions, and feature records are isolated from real environments and contain no sensitive data. Seeded demo accounts authenticate through the same server-hosted Identity + PKCE flow described above.
 
@@ -116,7 +125,53 @@ Task and Catalog handlers derive the active tenant from `ITenantAccessService` a
 
 `Modules/Catalog` owns catalog app models, persistence entities, mapping, the `CatalogDbContext`, published-demo-only reconciliation, and the `ListCatalog` vertical slice. `GET /api/catalog` accepts only item type, bounded search, and pagination input; the authenticated current-user boundary derives and authorizes the selected tenant. Empty search lists active items for Products, Services, Contracts, or Gift Cards. Non-empty search crosses types using PostgreSQL full-text ranking plus `pg_trgm` similarity, with tenant and active predicates inside the SQL and deterministic tie-breaking/pagination.
 
-The response exposes display-only fields and the server default `grid` view. The browser may retain only a validated device-local `grid` or `list` preference. Selecting a result or entering a custom amount creates an in-memory next-sale intent only; no Catalog management endpoint, durable sale/cart, price authority, tax, stock/gift mutation, payment, scanner, register workflow, or checkout is implemented here. Module repository mutation methods exist for persistence proof and future owned use cases, not as current HTTP management commands.
+The response exposes display fields and the server default `grid` view.
+The server returns the payable item amount using the tenant's POS pricing
+settings. The browser may retain a validated device-local grid or list
+preference. Selection creates an in-memory next-sale intent. The future
+Orders slice owns the durable cart, final price snapshots and checkout.
+
+### POS shop provisioning
+
+Tenants owns the `pos_shops` record with stable location and register IDs,
+display names and the pricing mode. The pilot has one configured shop per
+tenant. `GET /api/pos/shop` reads the selected shop for an active tenant
+member. A tenant without POS settings can still use the existing Sell
+catalog.
+
+The operator's `--provision-pos-shop` command creates a tenant, settings and
+initial Owner membership in one PostgreSQL transaction. It reads the
+verified ordinary account from Auth and uses Memberships to create the role.
+The command serializes requests on the tenant slug, records one audit event
+on creation and returns the same IDs on an exact retry. It returns an
+explicit conflict if the existing shop or owner differs.
+[Operator instructions](LOCAL-DEVELOPMENT.md#provision-the-first-pos-shop)
+
+### Catalog management and taxes
+
+Catalog owns managed products, one-off services and tax rates. An ordinary
+account with an active Owner or Admin tenant membership can manage the
+catalog. Platform operator roles and assisted access cannot manage it. The
+server verifies membership, tenant and item scope, and uses the version
+supplied from the editor for an edit or archive. One create request ID
+identifies an open item form so a retry can return its saved result. Writes
+and audit events share a transaction. The same PostgreSQL data and search
+indexes feed Sell. The web actions check that the page's shop still matches
+the server-authorized session before loading results or making changes.
+
+A managed item takes a tenant-owned tax rate, including a rate of zero. The
+item stores the entered BRL price. For an inclusive location the payable
+price is the entered price. For an exclusive location multiply the entered
+price by one plus the percentage divided by 100, rounded to two decimal
+places with midpoint rounding away from zero. Validate the payable maximum
+alongside the entered price so Sell can render every managed item. Rows with
+historical missing tax settings keep their earlier display amount. Catalog
+withdrawal archives an item, removing it from Sell while leaving its record.
+
+Use request completion logs and the returned correlation ID to diagnose
+validations or permission failures. Catalog audit records capture operation,
+actor and merchant, with no form values. Use the existing scoped
+[observability tools](OBSERVABILITY.md#verification).
 
 ## Platform Roles
 

@@ -17,9 +17,20 @@ public sealed class MembershipRepository(
     IMembershipTenantReader tenantReader,
     IPlatformAuthorizationService platformAuthorizationService,
     IAuditEventWriter auditWriter,
-    TimeProvider timeProvider) : IMembershipRepository
+    TimeProvider timeProvider) : IMembershipRepository, IMembershipAuthorityReader
 {
     private const long TenantMutationLockSeed = 0x4D454D42;
+
+    public async Task<Membership?> GetForShareAsync(
+        Guid tenantId, string userId, SharedRelationalTransaction transaction, CancellationToken cancellationToken)
+    {
+        await dbContext.EnlistAsync(transaction, cancellationToken);
+        var entity = await dbContext.Memberships.FromSqlInterpolated(
+                $"SELECT * FROM tenant_memberships WHERE \"TenantId\" = {tenantId} AND \"UserId\" = {userId} FOR SHARE")
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+        return entity is null ? null : MembershipDataMapper.ToModel(entity);
+    }
 
     public async Task<Membership?> GetAsync(Guid tenantId, string userId, CancellationToken cancellationToken)
     {

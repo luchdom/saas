@@ -17,4 +17,12 @@ public sealed class CatalogItemEntity
     public string SearchName { get; set; } = string.Empty;
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
+    public Guid? TaxRateId { get; set; }
+    public CatalogTaxRateEntity? TaxRate { get; set; }
+    public string? Brand { get; set; }
+    public int? StockQuantity { get; set; }
+    public int? DurationMinutes { get; set; }
+    public string? Icon { get; set; }
+    public string? TileColor { get; set; }
+    public long Version { get; set; } = 1;
 }

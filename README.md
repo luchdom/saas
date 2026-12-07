@@ -1,8 +1,8 @@
 # SaaS POS
 
 A reference retail workspace built with Next.js, ASP.NET Core, and PostgreSQL.
-The sample includes a product catalog, tenant membership administration,
-Identity sign-in, and audited support access.
+The sample includes POS shop setup, catalog and product tax management, tenant
+membership administration, Identity sign-in, and audited support access.
 
 ## Run locally
 
@@ -28,8 +28,10 @@ See [local development](docs/LOCAL-DEVELOPMENT.md) for sample accounts,
 alternative ports, and cleanup. See [quality checks](docs/QUALITY.md) for the
 build, tests, and dependency audits.
 
-## Architecture
+## Project guides
 
+- [First counter-sale requirements](docs/PRD.md)
+- [Aura design system and the component catalogue](docs/DESIGN_SYSTEM.md)
 - [Application boundaries](docs/ARCHITECTURE.md)
 - [Backend conventions](docs/SaaS-Backend-Architecture-Spec.md)
 - [Observability](docs/OBSERVABILITY.md)

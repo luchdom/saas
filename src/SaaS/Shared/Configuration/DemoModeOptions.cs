@@ -4,8 +4,10 @@ public sealed class DemoModeOptions
 {
     public const string EnabledKey = "SAAS_DEMO_MODE";
     public const string PasswordKey = "SAAS_DEMO_PASSWORD";
+    public const string LocalAutofillKey = "SAAS_LOCAL_DEMO_AUTOFILL";
 
     public bool Enabled { get; set; }
+    public bool LocalAutofillEnabled { get; set; }
     public string Password { get; set; } = string.Empty;
 
     public static bool HasValidPassword(string? password) =>

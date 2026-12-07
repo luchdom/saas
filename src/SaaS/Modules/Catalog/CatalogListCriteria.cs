@@ -5,4 +5,5 @@ public sealed record CatalogListCriteria(
     CatalogItemType? Type,
     string? Search,
     int Page,
-    int PageSize);
+    int PageSize,
+    bool Management = false);

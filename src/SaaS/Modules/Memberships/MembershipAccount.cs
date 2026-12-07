@@ -7,4 +7,5 @@ public sealed record MembershipAccount(
     string Email,
     string DisplayName,
     PlatformRole? PlatformRole,
-    bool CanSignIn);
+    bool CanSignIn,
+    bool EmailConfirmed = false);
