@@ -1,6 +1,6 @@
 namespace SaaS.Modules.Catalog;
 
-/// <summary>Safe sell-surface representation. It is not a sale, inventory ledger, or management model.</summary>
+/// <summary>A catalog entry and its configured price before location pricing is applied.</summary>
 public sealed record CatalogItem(
     Guid Id,
     Guid TenantId,
@@ -14,4 +14,15 @@ public sealed record CatalogItem(
     bool IsAvailable,
     bool IsActive,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc);
+    DateTime UpdatedAtUtc)
+{
+    public Guid? TaxRateId { get; init; }
+    public decimal? TaxRate { get; init; }
+    public decimal? PayablePrice { get; init; }
+    public string? Brand { get; init; }
+    public int? StockQuantity { get; init; }
+    public int? DurationMinutes { get; init; }
+    public string? Icon { get; init; }
+    public string? TileColor { get; init; }
+    public long Version { get; init; } = 1;
+}

@@ -9,6 +9,7 @@ import { isForbiddenCatalogFailure, loadCatalogPage } from '../../lib/catalog';
 import type { LoadCatalogResult } from '../../lib/catalog-contracts';
 import { getAuthConfig, getSessionLookup, isDemoModeEnabled } from '../../lib/session';
 import { resolveWorkspace } from '../../lib/workspace';
+import { loadPosShop } from '../../lib/pos-shop';
 import { updateWorkspaceAction } from '../workspace-actions';
 
 interface DashboardPageProps {
@@ -61,6 +62,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     );
   }
 
+  const shopRequest = loadPosShop(workspace.session).catch(() => null);
   let initialCatalog: LoadCatalogResult;
   try {
     initialCatalog = {
@@ -75,15 +77,22 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     <AppShell
       accountName={workspace.profile.accountDisplayName}
       heading="Sell"
-      subheading={`Business: ${workspace.tenantName} · Date unavailable · Register unavailable · Choose an available catalog item for the next sale.`}
+      layout="sell"
       platformRole={workspace.profile.platformRole}
       workspace={{ memberships: workspace.memberships, tenantId: workspace.session.tenantId, tenantName: workspace.tenantName }}
       updateWorkspaceAction={updateWorkspaceAction}
       workspaceNavigation>
       <AnalyticsIdentity userId={workspace.profile.userId} tenantId={workspace.session.tenantId} platformRole={workspace.profile.platformRole} />
-      {demoMode ? <NoticeBanner severity="warning">Published demo · deterministic sample data only · changes may be reset</NoticeBanner> : null}
       {workspace.session.mode === 'development' ? <NoticeBanner severity="warning">Simulated development context is active.</NoticeBanner> : null}
-      <SellCatalog initialResult={initialCatalog} />
+      <SellCatalog
+        key={workspace.session.tenantId}
+        initialResult={initialCatalog}
+        tenantId={workspace.session.tenantId}
+        tenantName={workspace.tenantName}
+        shop={await shopRequest}
+        accountName={workspace.profile.accountDisplayName}
+        demoMode={demoMode}
+      />
     </AppShell>
   );
 }

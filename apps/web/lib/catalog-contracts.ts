@@ -11,6 +11,8 @@ export interface CatalogItem {
   imageUrl: string | null;
   metadata: string | null;
   isAvailable: boolean;
+  icon?: string;
+  tileColor?: string;
 }
 
 export interface CatalogPage {
@@ -87,7 +89,8 @@ export function parseCatalogPage(value: unknown, expectedPageSize = 24): Catalog
     const metadata = boundedText(item?.metadata, 500, true);
     const amount = item?.displayAmount === null ? null : boundedNumber(item?.displayAmount, 0, 1_000_000);
     if (!id || !CATALOG_ID.test(id) || !name || !isCatalogItemType(type) || !currency || !CURRENCY.test(currency) || (item?.description !== null && !description) || (item?.imageUrl !== null && !imageUrl) || (item?.metadata !== null && !metadata) || (item?.displayAmount !== null && amount === null) || typeof item?.isAvailable !== 'boolean') return null;
-    return { id, type, name, description, displayAmount: amount, currency, imageUrl, metadata, isAvailable: item.isAvailable } satisfies CatalogItem;
+    return { id, type, name, description, displayAmount: amount, currency, imageUrl, metadata, isAvailable: item.isAvailable,
+      icon: boundedText(item.icon, 16) ?? undefined, tileColor: boundedText(item.tileColor, 7) ?? undefined } satisfies CatalogItem;
   });
   return items.some(item => item === null) ? null : {
     items: items as CatalogItem[],

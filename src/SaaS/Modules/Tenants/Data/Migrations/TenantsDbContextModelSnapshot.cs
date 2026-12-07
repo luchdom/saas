@@ -22,6 +22,46 @@ namespace SaaS.Modules.Tenants.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("SaaS.Modules.Tenants.Data.Entities.PosShopEntity", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("InitialOwnerUserId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("LocationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LocationName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("PricesIncludeTax")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("RegisterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RegisterName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("TenantId");
+
+                    b.HasIndex("LocationId")
+                        .IsUnique();
+
+                    b.HasIndex("RegisterId")
+                        .IsUnique();
+
+                    b.ToTable("pos_shops", (string)null);
+                });
+
             modelBuilder.Entity("SaaS.Modules.Tenants.Data.Entities.TenantEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -55,6 +95,15 @@ namespace SaaS.Modules.Tenants.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("tenants", (string)null);
+                });
+
+            modelBuilder.Entity("SaaS.Modules.Tenants.Data.Entities.PosShopEntity", b =>
+                {
+                    b.HasOne("SaaS.Modules.Tenants.Data.Entities.TenantEntity", null)
+                        .WithOne()
+                        .HasForeignKey("SaaS.Modules.Tenants.Data.Entities.PosShopEntity", "TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

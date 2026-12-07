@@ -17,6 +17,10 @@ public sealed class CatalogItemEntityConfiguration : IEntityTypeConfiguration<Ca
             table.HasCheckConstraint("CK_catalog_items_description", "description IS NULL OR (char_length(description) BETWEEN 1 AND 1000 AND description !~ '(^[[:space:]]|[[:space:]]$)')");
             table.HasCheckConstraint("CK_catalog_items_image_url", "image_url IS NULL OR (char_length(image_url) BETWEEN 1 AND 2048 AND image_url !~ '(^[[:space:]]|[[:space:]]$)')");
             table.HasCheckConstraint("CK_catalog_items_metadata", "metadata IS NULL OR (char_length(metadata) BETWEEN 1 AND 500 AND metadata !~ '(^[[:space:]]|[[:space:]]$)')");
+            table.HasCheckConstraint("CK_catalog_items_stock_quantity", "stock_quantity IS NULL OR stock_quantity >= 0");
+            table.HasCheckConstraint("CK_catalog_items_duration_minutes", "duration_minutes IS NULL OR duration_minutes > 0");
+            table.HasCheckConstraint("CK_catalog_items_managed_tax_price",
+                "tax_rate_id IS NULL OR (currency = 'BRL' AND type IN ('Product', 'Service') AND display_amount IS NOT NULL)");
         });
         builder.HasKey(item => item.Id);
         builder.Property(item => item.Id).HasColumnName("id");
@@ -35,5 +39,16 @@ public sealed class CatalogItemEntityConfiguration : IEntityTypeConfiguration<Ca
         builder.Property(item => item.SearchName).HasColumnName("search_name").HasMaxLength(160).IsRequired();
         builder.Property(item => item.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
         builder.Property(item => item.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+        builder.Property(item => item.TaxRateId).HasColumnName("tax_rate_id");
+        builder.Property(item => item.Brand).HasColumnName("brand").HasMaxLength(160);
+        builder.Property(item => item.StockQuantity).HasColumnName("stock_quantity");
+        builder.Property(item => item.DurationMinutes).HasColumnName("duration_minutes");
+        builder.Property(item => item.Icon).HasColumnName("icon").HasMaxLength(20);
+        builder.Property(item => item.TileColor).HasColumnName("tile_color").HasMaxLength(7);
+        builder.Property(item => item.Version).HasColumnName("version").HasDefaultValue(1L).IsConcurrencyToken();
+        builder.HasOne(item => item.TaxRate)
+            .WithMany()
+            .HasForeignKey(item => new { item.TenantId, item.TaxRateId })
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

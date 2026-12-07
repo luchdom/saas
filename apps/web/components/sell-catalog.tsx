@@ -1,16 +1,20 @@
 'use client';
 
-import { Alert, Button, CircularProgress, Tab, Tabs, TextField } from '@mui/material';
+import { Alert, Button, CircularProgress, Drawer, TextField, useMediaQuery } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import { loadCatalogAction } from '../app/dashboard/sell-actions';
 import { CatalogQueryLifecycle } from '../lib/catalog-query-lifecycle';
 import { catalogEntryInteraction } from '../lib/catalog-interaction-state';
-import { AddIcon, BarcodeIcon, RegisterIcon } from './pos-icons';
+import type { PosShop } from '../lib/catalog-management-contracts';
+import { CatalogTile } from './catalog-tile';
+import {
+  AddIcon, BarcodeIcon, CatalogIcon, CloseIcon, ListIcon, ParkedSaleIcon,
+  ProfileIcon, RegisterIcon, ScheduleIcon, SearchIcon, SellIcon, ShoppingBagIcon
+} from './pos-icons';
 import { DialogFrame } from './ui/dialog-frame';
 import { EmptyState } from './ui/empty-state';
 import { ErrorState } from './ui/error-state';
 import { LoadingState } from './ui/loading-state';
-import { NoticeBanner } from './ui/notice-banner';
 import {
   parseCatalogAmount,
   resolveCatalogView,
@@ -31,6 +35,7 @@ import styles from './sell-catalog.module.css';
 
 const PAGE_SIZE = 24 as const;
 const VIEW_STORAGE_KEY = 'saas.sell-catalog-view';
+const saleDateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 const tabs: ReadonlyArray<{ type: CatalogItemType; label: string }> = [
   { type: 'Product', label: 'Products' },
   { type: 'Service', label: 'Services' },
@@ -61,53 +66,126 @@ function formatAmount(item: CatalogItem): string {
 }
 
 function CatalogGlyph({ type }: Readonly<{ type: CatalogItemType }>) {
-  const text = type === 'Product' ? 'P' : type === 'Service' ? 'S' : type === 'Contract' ? 'C' : 'G';
-  return <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="5" y="5" width="38" height="38" rx="11" fill="currentColor" opacity=".14" /><path d="M16 17h16M16 24h12M16 31h9" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="3" /><text x="24" y="29" textAnchor="middle" fill="currentColor" fontSize="15" fontWeight="800">{text}</text></svg>;
+  const Icon = type === 'Service' ? ScheduleIcon : type === 'Product' ? CatalogIcon : ShoppingBagIcon;
+  return <Icon />;
 }
 
 function CatalogMedia({ item }: Readonly<{ item: CatalogItem }>) {
   const [failed, setFailed] = useState(false);
-  if (item.imageUrl && !failed) return <img className={styles.mediaImage} src={item.imageUrl} alt={item.name} onError={() => setFailed(true)} />;
-  return <span className={styles.mediaFallback}><CatalogGlyph type={item.type} /></span>;
+  if (item.imageUrl && !failed) return <img className={styles.mediaImage} src={item.imageUrl} alt="" onError={() => setFailed(true)} />;
+  if (item.icon || item.tileColor) return <CatalogTile className={styles.thumbnail} type={item.type} icon={item.icon} color={item.tileColor}/>;
+  return <span className={styles.thumbnail} data-type={item.type}><CatalogGlyph type={item.type} /></span>;
 }
 
 function ViewToggle({ value, onChange, disabled }: Readonly<{ value: CatalogView; onChange: (view: CatalogView) => void; disabled: boolean }>) {
-  return <div className={styles.viewToggle} aria-label="Catalog view">
-    <button type="button" disabled={disabled} aria-label="Show grid view" aria-pressed={value === 'grid'} data-selected={value === 'grid'} onClick={() => onChange('grid')}>
-      <span aria-hidden="true" className={styles.gridGlyph}>▦</span><span>Grid</span>
+  return <div className={styles.viewToggle} role="group" aria-label="Catalog view">
+    <button type="button" disabled={disabled} aria-label="Show grid view" title="Card view" aria-pressed={value === 'grid'} onClick={() => onChange('grid')}>
+      <SellIcon />
     </button>
-    <button type="button" disabled={disabled} aria-label="Show list view" aria-pressed={value === 'list'} data-selected={value === 'list'} onClick={() => onChange('list')}>
-      <span aria-hidden="true" className={styles.listGlyph}>☰</span><span>List</span>
+    <button type="button" disabled={disabled} aria-label="Show list view" title="List view" aria-pressed={value === 'list'} onClick={() => onChange('list')}>
+      <ListIcon />
     </button>
   </div>;
 }
 
-function CatalogEntry({ item, view, onSelect, status }: Readonly<{ item: CatalogItem; view: CatalogView; onSelect: (item: CatalogItem) => void; status: CatalogStatus }>) {
-  const availability = item.isAvailable ? 'Available' : 'Unavailable';
+function CatalogEntry({ item, view, showType, onSelect, status }: Readonly<{
+  item: CatalogItem;
+  view: CatalogView;
+  showType: boolean;
+  onSelect: (item: CatalogItem) => void;
+  status: CatalogStatus;
+}>) {
   const interaction = catalogEntryInteraction(status, item.isAvailable);
-  const accessibleName = `${item.name}, ${typeLabel(item.type)}, ${formatAmount(item)}${item.metadata ? `, ${item.metadata}` : ''}${item.isAvailable ? ', choose for the next sale' : ', unavailable'}`;
-  return <button type="button" className={`${styles.entry} ${view === 'list' ? styles.listEntry : ''}`} data-available={item.isAvailable} data-refreshing={status === 'loading' || undefined} disabled={interaction.disabled} onClick={() => onSelect(item)} aria-label={accessibleName}>
-    <CatalogMedia item={item} />
-    <span className={styles.entryCopy}>
-      <div className={styles.entryTitleLine}>
-        <span className={styles.entryName} title={item.name}>{item.name}</span>
-        <span className={`${styles.typeBadge} ${styles[`type${item.type}`]}`}>{typeLabel(item.type)}</span>
+  const amount = formatAmount(item);
+  const accessibleName = [item.name, typeLabel(item.type), amount, item.metadata, item.description,
+    item.isAvailable ? 'choose for the next sale' : 'unavailable'].filter(Boolean).join(', ');
+  return (
+    <button
+      type="button"
+      className={styles.entry}
+      data-available={item.isAvailable}
+      data-refreshing={status === 'loading' || undefined}
+      disabled={interaction.disabled}
+      onClick={() => onSelect(item)}
+      aria-label={accessibleName}
+      title={item.description ?? undefined}>
+      <CatalogMedia item={item} />
+      <span className={styles.entryCopy}>
+        <span className={styles.entryName}>
+          {item.name}
+          {showType ? <span className={styles.typeBadge} data-type={item.type}>{typeLabel(item.type)}</span> : null}
+        </span>
+        <span className={styles.metadata} data-low-stock={item.metadata?.toLowerCase() === 'low stock' || undefined}>
+          {item.isAvailable ? item.metadata ?? item.description : 'Unavailable'}
+        </span>
+      </span>
+      <strong className={styles.entryPrice}>{amount}</strong>
+      {view === 'list' ? <span className={styles.addAffordance}><AddIcon /></span> : null}
+    </button>
+  );
+}
+
+function SaleTicket({ intent, amount, onClear, onClose }: Readonly<{
+  intent: TicketLineIntent | null;
+  amount: string | null;
+  onClear: () => void;
+  onClose?: () => void;
+}>) {
+  return (
+    <aside className={styles.ticket} aria-label="Current Sale">
+      <div className={styles.ticketHead}>
+        <div className={styles.ticketTop}>
+          <h2>Current Sale <span className={styles.count}>{intent ? 1 : 0}</span></h2>
+          <button className={styles.clearTicket} type="button" onClick={onClear} disabled={!intent}>Clear all</button>
+          {onClose ? <button className={styles.ticketClose} type="button" onClick={onClose} aria-label="Close current sale"><CloseIcon /></button> : null}
+        </div>
+        <button type="button" className={styles.customer} disabled title="Customer selection is unavailable">
+          <span className={styles.customerAvatar}><ProfileIcon /></span>
+          <span className={styles.customerText}><strong>Add customer</strong><span>Walk-in sale</span></span>
+          <svg className={styles.customerChevron} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </button>
       </div>
-      {item.description ? <span className={styles.description}>{item.description}</span> : null}
-      {item.metadata ? <span className={styles.metadata}>{item.metadata}</span> : null}
-      {!item.isAvailable ? <span className={styles.unavailableText}>{availability}</span> : null}
-    </span>
-    <span className={styles.entryAction} aria-hidden="true">
-      <strong>{formatAmount(item)}</strong>
-      <span className={styles.addAffordance}><AddIcon /></span>
-    </span>
-  </button>;
+      <div className={styles.ticketLines}>
+        {intent ? (
+          <div className={styles.ticketLine}>
+            <span className={styles.thumbnail}><ShoppingBagIcon /></span>
+            <span className={styles.ticketLineName}>
+              <strong>{intent.name}</strong>
+              <span>{intent.kind === 'catalog' ? typeLabel(intent.itemType) : intentLabel(intent)}</span>
+            </span>
+            <strong>{amount}</strong>
+          </div>
+        ) : null}
+      </div>
+      {intent ? (
+        <div className={styles.ticketFoot}>
+          <div><span>Subtotal</span><strong>{amount}</strong></div>
+          <button type="button" disabled title="Checkout is unavailable">Checkout</button>
+        </div>
+      ) : (
+        <div className={styles.ticketEmpty}>
+          <span className={styles.bag}><ShoppingBagIcon /></span>
+          <p><strong>No items yet</strong><span>Tap a product, service, contract or gift card to start a sale.</span></p>
+        </div>
+      )}
+    </aside>
+  );
 }
 
 export function SellCatalog({
-  initialResult
+  initialResult,
+  tenantId,
+  tenantName,
+  shop,
+  accountName,
+  demoMode
 }: Readonly<{
   initialResult: LoadCatalogResult;
+  tenantId: string;
+  tenantName: string;
+  shop: PosShop | null;
+  accountName: string;
+  demoMode: boolean;
 }>) {
   const initialPage = initialResult.outcome === 'accepted' ? initialResult.data : null;
   const [catalog, setCatalog] = useState<CatalogPage | null>(initialPage);
@@ -116,6 +194,9 @@ export function SellCatalog({
   const [searchInput, setSearchInput] = useState('');
   const [view, setView] = useState<CatalogView>(resolveCatalogView(null, initialPage?.defaultView));
   const [intent, setIntent] = useState<TicketLineIntent | null>(null);
+  const [dateLabel, setDateLabel] = useState('');
+  const [ticketOpen, setTicketOpen] = useState(false);
+  const compact = useMediaQuery('(max-width: 900px)');
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [itemName, setItemName] = useState('');
   const [amount, setAmount] = useState('');
@@ -146,7 +227,10 @@ export function SellCatalog({
     }
   }, [initialPage]);
 
-  useEffect(() => () => { if (searchTimer.current !== null) window.clearTimeout(searchTimer.current); }, []);
+  useEffect(() => {
+    setDateLabel(saleDateFormat.format(new Date()));
+    return () => { if (searchTimer.current !== null) window.clearTimeout(searchTimer.current); };
+  }, []);
 
   function persistView(next: CatalogView) {
     setView(next);
@@ -161,7 +245,7 @@ export function SellCatalog({
     setStatus('loading');
     setIntent(null);
     let result: LoadCatalogResult;
-    try { result = await loadCatalogAction(next); } catch { result = { outcome: 'retry' }; }
+    try { result = await loadCatalogAction(next, tenantId); } catch { result = { outcome: 'retry' }; }
     if (sequence !== requestSequence.current) return;
     if (result.outcome !== 'accepted') {
       if (result.outcome === 'forbidden') {
@@ -205,7 +289,7 @@ export function SellCatalog({
   }
 
   function changeSearch(value: string) {
-    if (!catalogReady) return;
+    if (!searchEnabled) return;
     const nextInput = value.slice(0, 100);
     setSearchInput(nextInput);
     if (searchTimer.current !== null) window.clearTimeout(searchTimer.current);
@@ -256,67 +340,120 @@ export function SellCatalog({
 
   const searchActive = query.search.length > 0;
   const currentType = query.type;
-  const results = catalog?.items ?? [];
+  const livePilot = !!shop && !demoMode;
+  const results = (catalog?.items ?? []).filter(item => !livePilot || item.type === 'Product' || item.type === 'Service');
   const noMatches = status === 'ready' && Boolean(catalog) && results.length === 0 && searchActive;
   const noCategoryItems = status === 'ready' && Boolean(catalog) && results.length === 0 && !searchActive;
   const catalogReady = status === 'ready' && catalog !== null;
-  const canShowCustomItem = catalogReady && !searchActive && currentType === 'Product';
-  const canShowCustomGift = catalogReady && !searchActive && currentType === 'GiftCard';
+  const searchEnabled = catalog !== null && (status === 'ready' || status === 'loading');
+  const canShowCustomItem = !livePilot && catalogReady && !searchActive && currentType === 'Product';
+  const canShowCustomGift = !livePilot && catalogReady && !searchActive && currentType === 'GiftCard';
+  const selectedItem = intent?.kind === 'catalog' ? results.find(item => item.id === intent.catalogItemId) : undefined;
+  const selectedAmount = selectedItem ? formatAmount(selectedItem)
+    : intent && intent.kind !== 'catalog'
+      ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(intent.decimalAmount))
+      : null;
+
+  const customAction = canShowCustomItem ? { kind: 'item', title: 'Custom item', ref: customItemTrigger } as const
+    : canShowCustomGift ? { kind: 'gift', title: 'Custom gift amount', ref: customGiftTrigger } as const
+      : null;
 
   return <section className={styles.root} aria-label="Sell catalog">
-    <div className={styles.tabsWrap}>
-      <Tabs value={currentType} onChange={(_event, next: CatalogItemType) => changeType(next)} variant="scrollable" scrollButtons="auto" aria-label="Catalog types">
-        {tabs.map(tab => <Tab disabled={!catalogReady} key={tab.type} value={tab.type} label={tab.label} />)}
-      </Tabs>
-    </div>
+    <div className={styles.catalog}>
+      <div className={styles.catalogHead}>
+        <div className={styles.titleRow}>
+          <div>
+            <h1>New Sale</h1>
+            {status !== 'forbidden' ? <p>{[dateLabel, tenantName, shop?.locationName, shop?.registerName, accountName].filter(Boolean).join(' · ')}{demoMode ? <span className={styles.demoLabel} title="Sample data may be reset"> · Demo data</span> : null}</p> : null}
+          </div>
+          <div className={styles.headActions}>
+            <button type="button" disabled aria-label="Scan barcode, unavailable" title="Scan barcode is unavailable"><BarcodeIcon /></button>
+            <button type="button" disabled aria-label="Parked sales, unavailable" title="Parked sales are unavailable"><ParkedSaleIcon /></button>
+            <button type="button" disabled aria-label="Register, unavailable" title="Register is unavailable"><RegisterIcon /></button>
+            <button
+              type="button"
+              className={styles.mobileTicketButton}
+              onClick={() => setTicketOpen(true)}
+              aria-label={`Open current sale, ${intent ? '1 item' : 'no items'}`}
+              aria-haspopup="dialog">
+              <ShoppingBagIcon />{intent ? <span>1</span> : null}
+            </button>
+          </div>
+        </div>
+        <div className={styles.search}>
+          <SearchIcon />
+          <input
+            ref={searchField}
+            type="search"
+            aria-label="Search catalog"
+            placeholder={livePilot ? 'Search products and services…' : 'Search products, services, gift cards…'}
+            value={searchInput}
+            onChange={event => changeSearch(event.target.value)}
+            disabled={!searchEnabled}
+            maxLength={100}
+          />
+        </div>
+        <div className={styles.tabsRow}>
+          <div className={styles.tabs} role="group" aria-label="Catalog types">
+            {tabs.filter(tab => !livePilot || tab.type === 'Product' || tab.type === 'Service').map(tab => (
+              <button
+                type="button"
+                key={tab.type}
+                data-type={tab.type}
+                aria-pressed={currentType === tab.type}
+                disabled={!catalogReady}
+                onClick={() => changeType(tab.type)}>
+                <span className={styles.tabDot} />{tab.label}
+              </button>
+            ))}
+          </div>
+          <ViewToggle value={view} onChange={persistView} disabled={!catalogReady} />
+        </div>
+      </div>
+      <p className={styles.liveRegion} aria-live="polite">{announcement}</p>
+      <p className={styles.liveRegion} role="status">
+        {intent ? `${intent.name} selected for the current sale.` : ''}
+      </p>
 
-    <div className={styles.controls}>
-      <TextField
-        inputRef={searchField}
-        className={styles.searchField}
-        label="Search catalog"
-        placeholder="Search products, services, packages, or gift cards"
-        value={searchInput}
-        onChange={event => changeSearch(event.target.value)} disabled={!catalogReady}
-        inputProps={{ maxLength: 100 }}
-      />
-      <ViewToggle value={view} onChange={persistView} disabled={!catalogReady} />
-    </div>
-
-    <div className={styles.secondaryControls}>
-      {canShowCustomItem ? <Button ref={customItemTrigger} variant="outlined" onClick={() => openDialog('item')}>Custom item</Button> : null}
-      {canShowCustomGift ? <Button ref={customGiftTrigger} variant="outlined" onClick={() => openDialog('gift')}>Custom gift amount</Button> : null}
-      <Button disabled startIcon={<BarcodeIcon aria-hidden="true" />}>Barcode unavailable</Button>
-      <Button disabled startIcon={<RegisterIcon aria-hidden="true" />}>Register unavailable</Button>
-    </div>
-    <p className={styles.unavailableHelper}>Barcode scanning and register workflows are not available in this catalog selection surface.</p>
-
-    {intent ? <NoticeBanner severity="success" role="status" ariaLive="polite"><strong>{intentLabel(intent)} is ready for the next sale.</strong> A sale has not been created.</NoticeBanner> : null}
-    <p className={styles.liveRegion} aria-live="polite">{announcement}</p>
-
-    <div className={styles.resultsRegion} aria-busy={status === 'loading' || undefined}>
+      <div className={styles.resultsRegion} aria-busy={status === 'loading' || undefined}>
       <div className={styles.resultHeader}>
-        <h2 ref={resultsHeading} tabIndex={-1}>{query.search ? `Catalog results for “${query.search}”` : 'Catalog results'}</h2>
-        <span>{catalog && status !== 'forbidden' ? (() => { const range = catalogPageRange(catalog); return range.total === 0 ? 'No items' : `${range.start}–${range.end} of ${range.total}`; })() : 'Catalog'}</span>
+        <h2 className={styles.liveRegion} ref={resultsHeading} tabIndex={-1}>{query.search ? `Catalog results for “${query.search}”` : 'Catalog results'}</h2>
         {status === 'loading' ? <CircularProgress size={18} aria-label="Loading catalog" /> : null}
       </div>
 
       {!catalog && status === 'loading' ? <LoadingState label="Loading catalog" /> : null}
-      {status === 'forbidden' ? <ErrorState message="You don’t have permission to view this catalog." /> : null}
+      {status === 'forbidden' ? <ErrorState message="Catalog access changed or this tab is showing a previous shop." actionLabel="Reopen Sell" actionHref="/dashboard" /> : null}
       {status === 'retry' ? <Alert severity="error" action={<Button color="inherit" onClick={() => void load(query)}>Try again</Button>}>Couldn’t load the catalog. Check your connection and try again.</Alert> : null}
       {catalog && status !== 'forbidden' && status !== 'retry' ? <>
-        {noMatches ? <div className={styles.emptyWithAction}><EmptyState title={`No matches for “${query.search}”`} description="Try another name, service, package, or gift-card term." /><Button variant="outlined" onClick={clearSearch}>Clear search</Button></div> : null}
-        {noCategoryItems ? <EmptyState title={`No ${labelForType(currentType)} yet`} description="Catalog management will be available soon." /> : null}
-        {!noMatches && !noCategoryItems ? <div className={view === 'grid' ? styles.grid : styles.list}>
-          {results.map(item => <CatalogEntry item={item} key={item.id} onSelect={chooseItem} status={status} view={view} />)}
+        {noMatches ? <div className={styles.emptyWithAction}><EmptyState title={`No matches for “${query.search}”`} description={livePilot ? 'Try another product or service name.' : 'Try another name, service, package, or gift-card term.'} /><Button variant="outlined" onClick={clearSearch}>Clear search</Button></div> : null}
+        {noCategoryItems && !customAction ? <EmptyState title={`No ${labelForType(currentType)} yet`} description="There are no active items in this category." /> : null}
+        {!noMatches && (!noCategoryItems || customAction) ? <div className={view === 'grid' ? styles.grid : styles.list}>
+          {customAction ? (
+            <button type="button" className={`${styles.entry} ${styles.customEntry}`} ref={customAction.ref} onClick={() => openDialog(customAction.kind)}>
+              <span className={styles.thumbnail}><AddIcon /></span>
+              <span className={styles.entryName}>{customAction.title}</span>
+            </button>
+          ) : null}
+          {results.map(item => <CatalogEntry item={item} key={item.id} onSelect={chooseItem} status={status} view={view} showType={searchActive} />)}
         </div> : null}
-        {catalog.pagination.totalCount > 0 ? <nav className={styles.pagination} aria-label="Catalog pages">
+        {catalog.pagination.totalCount > catalog.pagination.pageSize ? <nav className={styles.pagination} aria-label="Catalog pages">
           <Button disabled={catalog.pagination.page <= 1 || status === 'loading'} onClick={() => { if (searchTimer.current !== null) window.clearTimeout(searchTimer.current); void load({ ...queryRef.current, page: Math.max(1, catalog.pagination.page - 1) }, true); }}>Previous</Button>
           <span>Page {catalog.pagination.page}</span>
           <Button disabled={!catalog.pagination.hasNextPage || status === 'loading'} onClick={() => { if (searchTimer.current !== null) window.clearTimeout(searchTimer.current); void load({ ...queryRef.current, page: catalog.pagination.page + 1 }, true); }}>Next</Button>
         </nav> : null}
       </> : null}
+      </div>
     </div>
+    <div className={styles.desktopTicket}>
+      <SaleTicket intent={intent} amount={selectedAmount} onClear={() => setIntent(null)} />
+    </div>
+    <Drawer
+      anchor="right"
+      open={compact && ticketOpen}
+      onClose={() => setTicketOpen(false)}
+      slotProps={{ paper: { className: styles.mobileTicket, role: 'dialog', 'aria-label': 'Current sale' } }}>
+      <SaleTicket intent={intent} amount={selectedAmount} onClear={() => setIntent(null)} onClose={() => setTicketOpen(false)} />
+    </Drawer>
 
     <DialogFrame open={catalogReady && dialog === 'item'} title="Custom item" onClose={closeDialog} actions={<><Button onClick={closeDialog}>Cancel</Button><Button variant="contained" type="submit" form="custom-item-form">Add custom item</Button></>} stackActions>
       <form id="custom-item-form" onSubmit={submitCustom} className={styles.dialogForm} noValidate>

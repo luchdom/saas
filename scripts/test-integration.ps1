@@ -81,8 +81,8 @@ try {
     $indexes = @(Invoke-FixtureSql $catalog "SELECT extname FROM pg_extension WHERE extname = 'pg_trgm'; SELECT indexname FROM pg_indexes WHERE tablename = 'catalog_items' AND indexname IN ('ix_catalog_items_search_document_gin', 'ix_catalog_items_search_text_trgm', 'ix_catalog_items_search_name_trgm') ORDER BY indexname;")
     $expected = @("pg_trgm", "ix_catalog_items_search_document_gin", "ix_catalog_items_search_text_trgm", "ix_catalog_items_search_name_trgm")
     if (Compare-Object $expected $indexes) { throw "Catalog extension or search index missing." }
-    # Temporarily hide the competing btree to prove the tenant/active predicate has a trigram index path.
-    $plan = Invoke-FixtureSql $catalog 'BEGIN; DROP INDEX "IX_catalog_items_tenant_id_is_active_type_id"; SET LOCAL enable_seqscan = off; SET LOCAL pg_trgm.similarity_threshold = 0.2; EXPLAIN (COSTS OFF) SELECT id FROM catalog_items WHERE tenant_id = ''4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201'' AND is_active = TRUE AND search_name % ''cafe moido aurorra''; ROLLBACK;'
+    # Temporarily hide both tenant-prefixed btrees to verify the trigram index path.
+    $plan = Invoke-FixtureSql $catalog 'BEGIN; DROP INDEX "IX_catalog_items_tenant_id_is_active_type_id", "IX_catalog_items_tenant_id_tax_rate_id"; SET LOCAL enable_seqscan = off; SET LOCAL pg_trgm.similarity_threshold = 0.2; EXPLAIN (COSTS OFF) SELECT id FROM catalog_items WHERE tenant_id = ''4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201'' AND is_active = TRUE AND search_name % ''cafe moido aurorra''; ROLLBACK;'
     if (!($plan -match "ix_catalog_items_search_name_trgm")) { throw "Catalog trigram index path missing." }
     Write-Host "PostgreSQL 16 Catalog extension, index and query-plan checks passed."
 } finally {

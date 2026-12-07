@@ -1,6 +1,6 @@
 namespace SaaS.Modules.Catalog;
 
-/// <summary>Catalog mutations are internal persistence support only; this module exposes no management HTTP commands.</summary>
+/// <summary>Catalog reads and internal persistence operations. Use the management contract for operator writes.</summary>
 public interface ICatalogRepository
 {
     Task<CatalogListPage> ListAsync(CatalogListCriteria criteria, CancellationToken cancellationToken);

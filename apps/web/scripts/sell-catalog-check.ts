@@ -9,6 +9,8 @@ import { CatalogQueryLifecycle } from '../lib/catalog-query-lifecycle.ts';
 import { catalogEntryInteraction } from '../lib/catalog-interaction-state.ts';
 // @ts-ignore Node's type-stripping runtime requires explicit TypeScript extensions.
 import { catalogPageRange, createCatalogIntent, createCustomIntent, forbiddenCatalogPresentation, intentLabel, parseCatalogAmount, parseCatalogPage, resolveCatalogView } from '../lib/catalog-contracts.ts';
+// @ts-ignore Node's type-stripping runtime requires explicit TypeScript extensions.
+import { parseDecimalInput, parseManagedItem, parsePosShop } from '../lib/catalog-management-contracts.ts';
 
 function ok(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
 
@@ -30,6 +32,20 @@ const item = { id: '11200000-0000-0000-0000-000000000001', type: 'Product', name
 const page = { items: [item], pagination: { page: 1, pageSize: 24, totalCount: 1, hasNextPage: false }, defaultView: 'grid' };
 
 ok(parseCatalogPage(page)?.items[0]?.name === 'Catalog check item', 'Catalog response contract was not parsed.');
+ok(parseCatalogPage({ ...page, items: [{ ...item, displayAmount: 110, icon: 'gift', tileColor: '#fce7f3' }] })?.items[0]?.displayAmount === 110,
+  'Sell must keep the server quote rather than recalculating tax in the browser.');
+const editable = { id: item.id, type: 'Product', name: item.name, price: 100, payablePrice: 110, taxRateId: item.id,
+  brand: null, stockQuantity: 0, durationMinutes: null, icon: 'gift', tileColor: '#fce7f3', version: 1 };
+ok(parseManagedItem(editable)?.price === 100 && parseManagedItem(editable)?.payablePrice === 110 &&
+  parseManagedItem({ ...editable, version: 0 }) === null, 'Management needs separate prices and an edit version.');
+ok(parseManagedItem({ ...editable, price: null, payablePrice: null, taxRateId: null }) !== null,
+  'A legacy item must be repairable in Catalog.');
+ok(parseDecimalInput('0', 2, 1000000) === 0 && parseDecimalInput('100,05', 2, 1000000) === 100.05 &&
+  parseDecimalInput('1.005', 2, 1000000) === null && parseDecimalInput('1,0005', 4, 100) === 1.0005 &&
+  parseDecimalInput('1e2', 2, 1000000) === null, 'Decimal inputs did not preserve the price/rate precision policy.');
+const shop = { locationId: item.id, registerId: item.id, locationName: 'Test location', registerName: 'Test register', pricesIncludeTax: false };
+ok(parsePosShop(shop)?.registerName === 'Test register' && parsePosShop({ ...shop, pricesIncludeTax: 'false' }) === null,
+  'Sell must use a server-validated register and pricing context.');
 ok(parseCatalogPage({ ...page, defaultView: 'invalid' }) === null, 'Invalid catalog view was accepted from the server.');
 ok(resolveCatalogView('list', 'grid') === 'list' && resolveCatalogView('invalid', 'list') === 'list', 'Device view validation is unsafe.');
 ok(parseCatalogAmount('12.50') === '12.50' && parseCatalogAmount('12,5') === '12.5', 'Valid decimal amounts were rejected.');
@@ -86,8 +102,13 @@ const acceptedPresentation = { catalog: page, intent: catalogIntent, announcemen
 ok(acceptedPresentation.catalog.items[0].name === 'Catalog check item' && forbiddenPresentation.catalog === null && forbiddenPresentation.intent === null && forbiddenPresentation.announcement === '', 'Accepted-to-forbidden masking can disclose a prior catalog name, count, page, or intent.');
 
 const component = readFileSync('./components/sell-catalog.tsx', 'utf8'); const styles = readFileSync('./components/sell-catalog.module.css', 'utf8'); const server = readFileSync('./lib/catalog.ts', 'utf8'); const action = readFileSync('./app/dashboard/sell-actions.ts', 'utf8'); const dashboard = readFileSync('./app/dashboard/page.tsx', 'utf8');
-for (const required of ['catalogEntryInteraction(status, item.isAvailable)', 'disabled={interaction.disabled}', 'data-refreshing={status === \'loading\' || undefined}', 'forbiddenCatalogPresentation()', "try { result = await loadCatalogAction(next); } catch { result = { outcome: 'retry' }; }", 'if (status !== \'ready\' || !catalog)', 'catalogReady && dialog ===', 'createCatalogIntent(item)', 'createCustomIntent(', "aria-busy={status === 'loading' || undefined}", 'Catalog results for', 'Register unavailable', 'Date unavailable', 'range.start === 0 && range.total > 0']) ok(`${component}\n${dashboard}`.includes(required), `Sell safety/accessibility contract is missing: ${required}`);
+for (const required of ['catalogEntryInteraction(status, item.isAvailable)', 'disabled={interaction.disabled}', 'data-refreshing={status === \'loading\' || undefined}', 'forbiddenCatalogPresentation()', "try { result = await loadCatalogAction(next, tenantId); } catch { result = { outcome: 'retry' }; }", 'if (status !== \'ready\' || !catalog)', 'catalogReady && dialog ===', 'createCatalogIntent(item)', 'createCustomIntent(', "aria-busy={status === 'loading' || undefined}", 'Catalog results for', 'Register, unavailable', 'aria-label="Current Sale"', 'key={workspace.session.tenantId}', 'range.start === 0 && range.total > 0']) ok(`${component}\n${dashboard}`.includes(required), `Sell safety/accessibility contract is missing: ${required}`);
 ok(!component.includes('fetch(') && !component.includes('setSale') && !component.includes('localStorage.setItem(VIEW_STORAGE_KEY, intent'), 'Client intent crossed its memory-only boundary.');
+const selectionStatus = component.match(/<p className=\{styles\.liveRegion\} role="status">([\s\S]*?)<\/p>/)?.[1];
+ok(selectionStatus?.includes('intent.name'), 'The current sale selection needs an announcement outside the ticket drawer.');
 ok(styles.includes(".entry[data-available='true']:not(:disabled):hover"), 'Disabled retained catalog entries can still receive interactive hover styling.');
 ok(server.includes('await cancelCatalogResponse(response);') && action.includes('resolveWorkspace(lookup.session)') && !action.includes('tenantId:'), 'Server authority or response cleanup is missing.');
+ok(action.includes('workspace.session.tenantId !== expectedTenantId') &&
+  action.indexOf('workspace.session.tenantId !== expectedTenantId') < action.indexOf('await loadCatalogPage(workspace.session'),
+  'A stale Sell tab must never load prices under the next shop session.');
 ok(server.includes("createBackendHeaders(session, true, { includeContentType: false, accept: 'application/json' })") && readFileSync('./lib/backend.ts', 'utf8').includes('applyBackendHeaderOptions({}, options)'), 'Catalog GET is not pinned to its bodyless header contract.');

@@ -101,3 +101,8 @@ export function BellIcon(props: PosIconProps) {
 }
 export const AddIcon = makePathIcon("M12 5v14M5 12h14", true, false);
 export const RemoveIcon = makePathIcon("M5 12h14", true, false);
+export const ListIcon = makePathIcon("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", true);
+export function SearchIcon(props: PosIconProps) {
+  return <PosIcon strokeLinecap="round" {...props}><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></PosIcon>;
+}
+export const ShoppingBagIcon = makePathIcon("M3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4H6L3 6Zm0 0h18m-5 4a4 4 0 0 1-8 0", true);

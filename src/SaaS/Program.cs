@@ -1,11 +1,18 @@
 using FastEndpoints;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using SaaS.Infrastructure.Email;
+using SaaS.Modules.Tenants.ProvisionPosShop;
 using SaaS.Shared.Configuration;
 using SaaS.Shared.Extensions;
 using SaaS.Shared.Observability;
 
 var builder = WebApplication.CreateBuilder(args);
+if (args.Contains(ProvisionPosShopMaintenance.Command, StringComparer.OrdinalIgnoreCase))
+{
+    builder.Services.Configure<Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions>(
+        options => options.LogToStandardErrorThreshold = LogLevel.Trace);
+}
+
 RuntimePostgresConfiguration.AddFromEnvironment(builder.Configuration);
 
 builder.Services

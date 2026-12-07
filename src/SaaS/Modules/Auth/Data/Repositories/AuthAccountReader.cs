@@ -167,7 +167,8 @@ public sealed class AuthAccountReader(
             model.Email,
             model.DisplayName,
             ResolvePlatformRole(roleNames),
-            model.CanSignIn(timeProvider.GetUtcNow()));
+            model.CanSignIn(timeProvider.GetUtcNow()),
+            user.EmailConfirmed);
     }
 
     private static PlatformRole? ResolvePlatformRole(IReadOnlyCollection<string?> roleNames) => roleNames.Count switch

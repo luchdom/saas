@@ -51,7 +51,8 @@ interface AppShellProps {
   accountName?: string;
   children: React.ReactNode;
   heading: string;
-  subheading: string;
+  subheading?: string;
+  layout?: 'page' | 'sell' | 'catalog';
   contextLabel?: string;
   platformRole?: PlatformRole;
   workspace?: { memberships: ProfileTenantMembership[]; tenantId: string; tenantName: string };
@@ -62,21 +63,26 @@ interface AppShellProps {
 function DestinationList({
   mobile = false,
   pathname,
+  canOpenCatalog,
   onNavigate
-}: Readonly<{ mobile?: boolean; pathname: string; onNavigate?: () => void }>) {
+}: Readonly<{ mobile?: boolean; pathname: string; canOpenCatalog: boolean; onNavigate?: () => void }>) {
   return (
     <div className={mobile ? styles.mobileDestinationList : styles.destinationList}>
       {destinations.map(destination => {
         const Icon = destination.icon;
+        if (destination.label === 'Catalog' && !canOpenCatalog) return null;
+        const href = destination.label === 'Catalog' ? '/dashboard/catalog' : destination.href;
         return (
           <PosRailDestination
             {...destination}
             className={mobile ? styles.mobileDestination : styles.railButton}
-            current={pathname === destination.href}
+            href={href}
+            availability={href ? 'available' : destination.availability}
+            current={pathname === href}
             icon={<Icon />}
             key={destination.label}
             mobile={mobile}
-            onClick={destination.href ? onNavigate : undefined}
+            onClick={href ? onNavigate : undefined}
           />
         );
       })}
@@ -118,6 +124,7 @@ export function AppShell({
   children,
   heading,
   subheading,
+  layout = 'page',
   contextLabel,
   platformRole,
   workspace,
@@ -169,7 +176,7 @@ export function AppShell({
       {showNavigation ? (
         <nav className={styles.rail} aria-label="POS workspace" data-testid="desktop-navigation-rail">
           <div className={styles.logo} aria-hidden="true">A</div>
-          <DestinationList pathname={pathname} />
+          <DestinationList pathname={pathname} canOpenCatalog={showMemberAdministrationEntry} />
           <div className={styles.railSpacer} />
           <div className={styles.themeRailButton}><ThemeModeToggle /></div>
         </nav>
@@ -284,12 +291,14 @@ export function AppShell({
 
         <section className={styles.workspace} aria-busy={maskContent || undefined}>
           <div className={styles.page}>
-            <div className={styles.pageHead}>
-              <h1>{heading}</h1>
-              <div className={styles.pageSubheading}>{subheading}</div>
-            </div>
-            <main className={styles.pageBody}>
-              <div className={styles.contentStack}>
+            {layout === 'page' ? (
+              <div className={styles.pageHead}>
+                <h1>{heading}</h1>
+                {subheading ? <div className={styles.pageSubheading}>{subheading}</div> : null}
+              </div>
+            ) : null}
+            <main className={layout === 'page' ? styles.pageBody : styles.sellBody}>
+              <div className={layout === 'page' ? styles.contentStack : styles.sellContent}>
                 {feedback ? <div className={styles.feedback}>{feedback}</div> : null}
                 {maskContent ? <LoadingState label="Loading the selected business…" /> : children}
               </div>
@@ -313,7 +322,7 @@ export function AppShell({
           </div>
           <div className={styles.drawerBody}>
             <nav aria-label="POS workspace">
-              <DestinationList mobile pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+              <DestinationList mobile pathname={pathname} canOpenCatalog={showMemberAdministrationEntry} onNavigate={() => setMobileOpen(false)} />
             </nav>
             {showMemberAdministrationEntry || canOpenAssistedAccess ? (
               <div className={styles.drawerOperatorAction}>

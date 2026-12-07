@@ -29,6 +29,11 @@ namespace SaaS.Modules.Catalog.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Brand")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("brand");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -48,6 +53,15 @@ namespace SaaS.Modules.Catalog.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("display_amount");
+
+                    b.Property<int?>("DurationMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("icon");
 
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(2048)
@@ -73,21 +87,34 @@ namespace SaaS.Modules.Catalog.Data.Migrations
                         .HasColumnType("character varying(160)")
                         .HasColumnName("name");
 
-                    b.Property<string>("SearchText")
-                        .IsRequired()
-                        .HasMaxLength(1800)
-                        .HasColumnType("character varying(1800)")
-                        .HasColumnName("search_text");
-
                     b.Property<string>("SearchName")
                         .IsRequired()
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)")
                         .HasColumnName("search_name");
 
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasMaxLength(1800)
+                        .HasColumnType("character varying(1800)")
+                        .HasColumnName("search_text");
+
+                    b.Property<int?>("StockQuantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("stock_quantity");
+
+                    b.Property<Guid?>("TaxRateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tax_rate_id");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
+
+                    b.Property<string>("TileColor")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("tile_color");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -99,20 +126,89 @@ namespace SaaS.Modules.Catalog.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at_utc");
 
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("version");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "TaxRateId");
 
                     b.HasIndex("TenantId", "IsActive", "Type", "Id");
 
-                    b.ToTable("catalog_items", t =>
+                    b.ToTable("catalog_items", null, t =>
                         {
-                            t.HasCheckConstraint("CK_catalog_items_display_amount", "display_amount IS NULL OR (display_amount >= 0 AND display_amount <= 1000000)");
-                            t.HasCheckConstraint("CK_catalog_items_type", "type IN ('Product', 'Service', 'Contract', 'GiftCard')");
-                            t.HasCheckConstraint("CK_catalog_items_name", "char_length(name) BETWEEN 1 AND 160 AND name !~ '(^[[:space:]]|[[:space:]]$)'");
                             t.HasCheckConstraint("CK_catalog_items_currency", "currency ~ '^[A-Z]{3}$'");
+
                             t.HasCheckConstraint("CK_catalog_items_description", "description IS NULL OR (char_length(description) BETWEEN 1 AND 1000 AND description !~ '(^[[:space:]]|[[:space:]]$)')");
+
+                            t.HasCheckConstraint("CK_catalog_items_display_amount", "display_amount IS NULL OR (display_amount >= 0 AND display_amount <= 1000000)");
+
+                            t.HasCheckConstraint("CK_catalog_items_duration_minutes", "duration_minutes IS NULL OR duration_minutes > 0");
+
                             t.HasCheckConstraint("CK_catalog_items_image_url", "image_url IS NULL OR (char_length(image_url) BETWEEN 1 AND 2048 AND image_url !~ '(^[[:space:]]|[[:space:]]$)')");
+
+                            t.HasCheckConstraint("CK_catalog_items_managed_tax_price", "tax_rate_id IS NULL OR (currency = 'BRL' AND type IN ('Product', 'Service') AND display_amount IS NOT NULL)");
+
                             t.HasCheckConstraint("CK_catalog_items_metadata", "metadata IS NULL OR (char_length(metadata) BETWEEN 1 AND 500 AND metadata !~ '(^[[:space:]]|[[:space:]]$)')");
+
+                            t.HasCheckConstraint("CK_catalog_items_name", "char_length(name) BETWEEN 1 AND 160 AND name !~ '(^[[:space:]]|[[:space:]]$)'");
+
+                            t.HasCheckConstraint("CK_catalog_items_stock_quantity", "stock_quantity IS NULL OR stock_quantity >= 0");
+
+                            t.HasCheckConstraint("CK_catalog_items_type", "type IN ('Product', 'Service', 'Contract', 'GiftCard')");
                         });
+                });
+
+            modelBuilder.Entity("SaaS.Modules.Catalog.Data.Entities.CatalogTaxRateEntity", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("numeric(7,4)")
+                        .HasColumnName("rate");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("catalog_tax_rates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_catalog_tax_rates_rate", "rate BETWEEN 0 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("SaaS.Modules.Catalog.Data.Entities.CatalogItemEntity", b =>
+                {
+                    b.HasOne("SaaS.Modules.Catalog.Data.Entities.CatalogTaxRateEntity", "TaxRate")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TaxRateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("TaxRate");
                 });
 #pragma warning restore 612, 618
         }

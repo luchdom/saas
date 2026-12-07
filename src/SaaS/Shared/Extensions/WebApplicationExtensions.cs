@@ -8,6 +8,7 @@ using SaaS.Modules.Billing.Data;
 using SaaS.Modules.Catalog.Data;
 using SaaS.Modules.Memberships.Data;
 using SaaS.Modules.Tenants.Data;
+using SaaS.Modules.Tenants.ProvisionPosShop;
 using SaaS.Modules.Tasks.Data;
 using SaaS.Shared.Configuration;
 using SaaS.Shared.Configuration.DemoData;
@@ -22,6 +23,12 @@ public static class WebApplicationExtensions
     {
         var migrate = args.Contains("--migrate", StringComparer.OrdinalIgnoreCase);
         var seed = args.Contains("--seed", StringComparer.OrdinalIgnoreCase);
+
+        if (args.Contains(ProvisionPosShopMaintenance.Command, StringComparer.OrdinalIgnoreCase))
+        {
+            Environment.ExitCode = await ProvisionPosShopMaintenance.RunAsync(app, !migrate && !seed);
+            return true;
+        }
 
         if (!migrate && !seed)
         {
