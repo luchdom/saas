@@ -778,20 +778,25 @@ Responsibilities:
 
 - tenant-authorized active catalog reads for Products, Services, Contracts, and Gift Cards
 - deterministic PostgreSQL full-text and trigram-ranked search and pagination
-- display-only availability, amount, media, and metadata projections for Sell
+- availability, payable amount, media, and metadata projections for Sell
+- tenant-scoped catalog item and tax-rate data for Orders quotes
 - module-owned deterministic published-demo reconciliation with a zero-write disabled guard
-- persistence contracts for future catalog use cases without exposing management HTTP commands prematurely
-
-Catalog selection is not a durable sale, cart, price authority, inventory ledger, gift-card issuer, payment, or checkout boundary.
+- manager-owned product, service, and tax-rate maintenance
 
 ### 12.6 Orders
 
 Responsibilities:
 
-- order creation
-- order retrieval
-- order listing
-- order cancellation
+- one active draft and a set of parked tickets per authorized register
+- server calculations for item prices, tax, tips and totals
+- latest-quote review and correction of unavailable lines
+- versioned commands, retry receipts and atomic register swaps
+- module-owned PostgreSQL persistence and coordinated audit writes
+
+Orders uses application contracts to read the authorized shop, catalog
+prices and picker choices. Its persistence stays in the Orders module.
+The architecture guide documents the API and register access rules.
+[Current Sale and parked tickets](ARCHITECTURE.md#current-sale-and-parked-tickets)
 
 ### 12.7 Tasks
 

@@ -75,6 +75,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const scope = await getWorkspaceScope(workspace.session, workspace.profile.userId);
   const peopleEnabled = workspace.session.mode === 'oidc' && !workspace.session.assisted && workspace.profile.platformRole === 'User';
+  const shop = await shopRequest;
   return (
     <AppShell
       accountName={workspace.profile.accountDisplayName}
@@ -88,13 +89,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       <AnalyticsIdentity userId={workspace.profile.userId} tenantId={workspace.session.tenantId} platformRole={workspace.profile.platformRole} />
       {workspace.session.mode === 'development' ? <NoticeBanner severity="warning">Simulated development context is active.</NoticeBanner> : null}
       <SellCatalog
-        key={scope}
+        key={`${scope}:${shop?.registerId ?? 'unconfigured'}`}
         initialResult={initialCatalog}
         tenantId={workspace.session.tenantId}
         workspaceScope={scope}
         peopleEnabled={peopleEnabled}
         tenantName={workspace.tenantName}
-        shop={await shopRequest}
+        shop={shop}
         accountName={workspace.profile.accountDisplayName}
         demoMode={demoMode}
       />

@@ -34,6 +34,10 @@ using SaaS.Modules.Customers.Data;
 using SaaS.Modules.Customers.Data.DemoData;
 using SaaS.Modules.Customers.Data.Repositories;
 using SaaS.Modules.Memberships;
+using SaaS.Modules.Orders;
+using SaaS.Modules.Orders.Data;
+using SaaS.Modules.Orders.Data.Repositories;
+using SaaS.Modules.Orders.Services;
 using SaaS.Modules.Memberships.Data;
 using SaaS.Modules.Memberships.Data.DemoData;
 using SaaS.Modules.Memberships.Data.Repositories;
@@ -304,6 +308,10 @@ public static class ServiceCollectionExtensions
             options.UseNpgsql(connectionString,
                 npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Customers")));
 
+        services.AddDbContext<OrdersDbContext>(options =>
+            options.UseNpgsql(connectionString,
+                npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Orders")));
+
         services.AddDbContext<StaffDbContext>(options =>
             options.UseNpgsql(connectionString,
                 npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Staff")));
@@ -315,8 +323,16 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CatalogMutationAuthorization>();
         services.AddScoped<ICatalogManagementRepository, CatalogManagementRepository>();
         services.AddScoped<PeopleDirectoryAccess>();
-        services.AddScoped<ICustomerRepository, CustomerRepository>();
-        services.AddScoped<IStaffRepository, StaffRepository>();
+        services.AddScoped<CustomerRepository>();
+        services.AddScoped<ICustomerRepository>(provider => provider.GetRequiredService<CustomerRepository>());
+        services.AddScoped<ICustomerPickerReader>(provider => provider.GetRequiredService<CustomerRepository>());
+        services.AddScoped<StaffRepository>();
+        services.AddScoped<IStaffRepository>(provider => provider.GetRequiredService<StaffRepository>());
+        services.AddScoped<IStaffPickerReader>(provider => provider.GetRequiredService<StaffRepository>());
+        services.AddScoped<ISaleRegisterRepository, SaleRegisterRepository>();
+        services.AddScoped<SalePeopleReader>();
+        services.AddScoped<SalePricing>();
+        services.AddScoped<SaleDraftEditor>();
         services.AddScoped<IMembershipAuthorityReader, MembershipRepository>();
         services.AddScoped<TenantRepository>();
         services.AddScoped<ITenantRepository>(provider => provider.GetRequiredService<TenantRepository>());
@@ -407,6 +423,7 @@ public static class ServiceCollectionExtensions
             .AddDbContextCheck<BillingDbContext>("billing-db", tags: ["ready"])
             .AddDbContextCheck<TasksDbContext>("tasks-db", tags: ["ready"])
             .AddDbContextCheck<CatalogDbContext>("catalog-db", tags: ["ready"])
+            .AddDbContextCheck<OrdersDbContext>("orders-db", tags: ["ready"])
             .AddDbContextCheck<TenantsDbContext>("tenants-db", tags: ["ready"])
             .AddDbContextCheck<MembershipsDbContext>("memberships-db", tags: ["ready"]);
 

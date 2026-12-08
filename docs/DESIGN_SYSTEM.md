@@ -16,8 +16,9 @@ NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN= npm run dev -- --hostname 127.0.0.1 --port 30
 ```
 
 Open [the component catalogue](http://127.0.0.1:3004/design-system). It
-demonstrates Catalog, Clients and Staff components with fictional data. It uses no
-merchant account or API. The route is available during local development.
+demonstrates Catalog, Clients, Staff and Current Sale components with
+fictional data. It uses no merchant account or API. The route is available
+during local development.
 [Catalogue source](../apps/web/app/design-system/page.tsx)
 
 ## Foundations
@@ -79,3 +80,28 @@ picker shows names, emails and tags. The service provider picker uses the
 same avatar and row components with name and job title. Both dialogs focus
 search on opening and keep rows reachable on mobile. Verify light and dark
 theme at the same widths as Catalog.
+
+## Current Sale and parked tickets
+
+Use the shared ticket rows, quantity stepper, provider chips and tip
+selector. Product rows show quantity controls. Service rows show
+their own provider control. Both show a labeled remove action.
+
+Keep the ticket beside the catalog on desktop. On compact screens,
+open Current Sale as a drawer with a reachable close action. Keep the total,
+Park and Charge at the bottom while items and tip controls scroll.
+Show tax as **Tax included** or **Tax** according to the location setting.
+Use the amount returned by the server for the total and Charge label.
+
+Show the parked count on its trigger. Each card shows a customer or
+Walk-in, ticket number, time, item count, preview, amount, Resume and
+Discard. Explain when resuming also parks the active ticket. Review
+changed totals and unavailable lines in the shared Review sale dialog.
+Keep pending feedback and keyboard focus local to the affected control
+or dialog. Close an open assignment or tip editor if another cashier
+changes the saved sale. The cashier can reopen it on the latest ticket.
+
+Inspect a populated, empty or unavailable ticket, the tip dialog, parked
+cards and quote review in the catalogue. Compare desktop and compact views
+in both themes against the counter reference.
+[Current Sale examples](../apps/web/app/design-system/sale-examples.tsx)

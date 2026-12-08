@@ -85,6 +85,7 @@ The repo now includes:
 - module-owned `AuthDbContext` under `Modules/Auth/Data`
 - module-owned `BillingDbContext` under `Modules/Billing/Data`
 - module-owned `CatalogDbContext` under `Modules/Catalog/Data`
+- module-owned `OrdersDbContext` under `Modules/Orders/Data`
 - module-owned `CustomersDbContext` under `Modules/Customers/Data`
 - module-owned `StaffDbContext` under `Modules/Staff/Data`
 - module-owned `TasksDbContext` under `Modules/Tasks/Data`
@@ -130,8 +131,8 @@ Task and Catalog handlers derive the active tenant from `ITenantAccessService` a
 The response exposes display fields and the server default `grid` view.
 The server returns the payable item amount using the tenant's POS pricing
 settings. The browser may retain a validated device-local grid or list
-preference. Selection creates an in-memory next-sale intent. The future
-Orders slice owns the durable cart, final price snapshots and checkout.
+preference. Selection of merchandise or a one-off service sends a
+command to Orders, which owns the saved Current Sale and quote.
 
 ### POS shop provisioning
 
@@ -195,13 +196,43 @@ directories and pickers. Future completed sales retain their own receipt
 data. Successful changes and their fixed audit actions commit together.
 Search terms, names and contact details stay out of audit and request logs.
 
-The dashboard keeps one active item and optional customer or service
-provider in memory. Actions compare the authorized workspace and a
-server-derived session scope before reading a directory. A workspace
-change resets the draft. Selection and return to Sell recheck active
-profiles. A missing or archived profile is removed from the draft and the
-line stays available. Published demo mode uses separate embedded, module-owned
+Sell actions compare the authorized workspace and a server-derived
+session scope before reading a directory. Orders reads customer and staff
+choices through tenant-scoped picker contracts. It stores picker IDs and
+display snapshots, and checks profiles when showing a ticket. A missing or
+archived profile is cleared from the selection. Item lines and amounts
+stay available. Published demo mode uses embedded, module-owned
 manifests validated against the core fictional tenant keys.
+
+### Current Sale and parked tickets
+
+Orders owns the saved active sale, parked sales and draft quote. The
+web actions use the current server-authorized workspace and register.
+`GET /api/pos/sale-drafts` reads the register state.
+`POST /api/pos/sale-drafts/commands` updates it using a command ID and
+expected version. Both require an ordinary bearer-authenticated
+account with active membership in the configured shop.
+
+`OrdersDbContext` stores the tenant-and-register snapshot and command
+journal. A write rechecks active account and membership under lock and
+serializes edits with a transaction-scoped PostgreSQL advisory lock.
+The new register state, command receipt, and audit event commit together.
+An identical retry by the same actor returns the latest register and the
+original applied version. A stale version or a changed payload for a
+known command ID returns a conflict. Resuming a ticket parks any
+nonempty active ticket in the same transaction.
+
+Orders reads active items and tax rates from Catalog and the pricing mode
+from Tenants. It uses decimal BRL amounts and rounds halfway values away
+from zero. Resume and `ReviewTotals` recheck the quote. Saved lines that can
+no longer be sold remain available for correction. Review returns the
+register version and the checked quote for later checkout work.
+
+Use the active register read to inspect the saved state. Use Parked sales
+to resume or discard a ticket with the current register version. Match a
+failed request to its correlation ID. Audit records keep the actor,
+workspace and action. Customer and staff contact details stay out of the
+draft snapshot and audit event. [Observability guide](OBSERVABILITY.md#verification)
 
 ## Platform Roles
 

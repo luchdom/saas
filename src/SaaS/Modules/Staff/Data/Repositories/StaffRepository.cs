@@ -13,7 +13,7 @@ using SaaS.Shared.Persistence;
 namespace SaaS.Modules.Staff.Data.Repositories;
 
 internal sealed class StaffRepository(StaffDbContext dbContext, PeopleDirectoryAccess access,
-    IAuditEventWriter auditWriter, TimeProvider timeProvider) : IStaffRepository
+    IAuditEventWriter auditWriter, TimeProvider timeProvider) : IStaffRepository, IStaffPickerReader
 {
     private const long CreateLockSeed = 0x53544146;
 
@@ -32,6 +32,15 @@ internal sealed class StaffRepository(StaffDbContext dbContext, PeopleDirectoryA
     public Task<StaffPickerEntry?> GetPickerAsync(Guid tenantId, Guid id, CancellationToken cancellationToken) =>
         Active(tenantId).AsNoTracking().Where(staff => staff.Id == id).Select(StaffDataMapper.PickerEntry)
             .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, StaffPickerEntry>> GetPickersAsync(
+        Guid tenantId, Guid[] ids, CancellationToken cancellationToken) =>
+        await Active(tenantId).AsNoTracking().Where(staff => ids.Contains(staff.Id)).Select(StaffDataMapper.PickerEntry)
+            .ToDictionaryAsync(staff => staff.Id, cancellationToken);
+
+    public Task<StaffPickerEntry?> GetFirstPickerAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        Active(tenantId).AsNoTracking().OrderBy(staff => staff.FullName).ThenBy(staff => staff.Id)
+            .Select(StaffDataMapper.PickerEntry).FirstOrDefaultAsync(cancellationToken);
 
     public Task<Result<StaffProfile>> CreateAsync(PersonDirectoryActor actor, Guid requestId, StaffDetails details,
         CancellationToken cancellationToken) =>

@@ -15,7 +15,7 @@ internal sealed class CustomerRepository(
     CustomersDbContext dbContext,
     PeopleDirectoryAccess access,
     IAuditEventWriter audit,
-    TimeProvider clock) : ICustomerRepository
+    TimeProvider clock) : ICustomerRepository, ICustomerPickerReader
 {
     private const long CustomerCreationLockSeed = 0x43555354;
     private static readonly Expression<Func<CustomerEntity, Customer>> FullProfile =
@@ -34,6 +34,11 @@ internal sealed class CustomerRepository(
 
     public Task<CustomerPickerEntry?> GetPickerAsync(Guid tenantId, Guid id, CancellationToken cancellationToken) =>
         ActiveCustomers(tenantId).Where(item => item.Id == id).Select(PickerProfile).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, CustomerPickerEntry>> GetPickersAsync(
+        Guid tenantId, Guid[] ids, CancellationToken cancellationToken) =>
+        await ActiveCustomers(tenantId).AsNoTracking().Where(item => ids.Contains(item.Id)).Select(PickerProfile)
+            .ToDictionaryAsync(item => item.Id, cancellationToken);
 
     public Task<Result<Customer>> CreateAsync(PersonDirectoryActor actor, Guid requestId, CustomerDetails details, CancellationToken cancellationToken) =>
         WriteAsync(actor, AuditActions.CustomerCreated, managerOnly: false, async token =>

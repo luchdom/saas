@@ -34,6 +34,8 @@ has(railUnavailable, 'disabled=""', "PosRailDestination unavailable"); has(railU
 has(render(createElement(pos.PosBadge, { tone: "success", children: "Ready" })), "Ready", "PosBadge");
 const stepper = render(createElement(pos.QuantityStepper, { value: 1, decrementLabel: "Decrease", incrementLabel: "Increase", onDecrement() {}, onIncrement() {}, decrementDisabled: true }));
 has(stepper, 'aria-label="Decrease"', "QuantityStepper"); has(stepper, 'aria-label="Increase"', "QuantityStepper"); has(stepper, 'disabled=""', "QuantityStepper");
+has(stepper, "width:28px;height:28px", "QuantityStepper desktop controls");
+has(stepper, "width:44px;height:44px", "QuantityStepper touch controls");
 const catalog = render(createElement(pos.CatalogItem, { variant: "row", title: "Catalog item", price: "$1", action, selected: true, unavailable: true }));
 inert(catalog, "CatalogItem"); has(catalog, "Unavailable", "CatalogItem"); ok(!catalog.includes("aria-pressed"), "CatalogItem static surface uses aria-pressed");
 const ticket = render(createElement(pos.TicketLine, { title: "Ticket line", amount: "$1", quantityControl: action, actions: action, unavailable: true }));

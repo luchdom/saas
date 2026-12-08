@@ -185,6 +185,13 @@ export function CatalogItem({
   );
 }
 
+export const ticketControlSize = {
+  width: 28, height: 28, minWidth: 28, minHeight: 28,
+  "@media (pointer: coarse), (max-width: 600px)": {
+    width: 44, height: 44, minWidth: 44, minHeight: 44,
+  },
+};
+
 export function QuantityStepper({
   value,
   decrementLabel,
@@ -219,6 +226,7 @@ export function QuantityStepper({
         disabled={decrementDisabled}
         onClick={onDecrement}
         size="small"
+        sx={ticketControlSize}
       >
         <RemoveIcon />
       </IconButton>
@@ -234,6 +242,7 @@ export function QuantityStepper({
         disabled={incrementDisabled}
         onClick={onIncrement}
         size="small"
+        sx={ticketControlSize}
       >
         <AddIcon />
       </IconButton>
@@ -249,6 +258,7 @@ export function ProviderChip({
   disabled = false,
   onChange,
   ariaLabel,
+  dialog = false,
 }: Readonly<{
   label: string;
   avatar?: ReactNode;
@@ -257,6 +267,7 @@ export function ProviderChip({
   disabled?: boolean;
   onChange: () => void;
   ariaLabel?: string;
+  dialog?: boolean;
 }>) {
   return (
     <Chip
@@ -273,11 +284,15 @@ export function ProviderChip({
       disabled={disabled}
       onClick={onChange}
       aria-label={ariaLabel ?? label}
-      aria-pressed={selected}
-      color={selected ? "primary" : "default"}
+      aria-pressed={dialog ? undefined : selected}
+      aria-haspopup={dialog ? "dialog" : undefined}
+      color={selected && !dialog ? "primary" : "default"}
       sx={{
         minHeight: 44,
-        "& .MuiChip-label": { overflow: "hidden", textOverflow: "ellipsis" },
+        maxWidth: "100%",
+        ...(dialog ? { height: "auto", "& .MuiChip-label": {
+          whiteSpace: "normal", overflowWrap: "anywhere", py: 0.5, lineHeight: 1.15
+        } } : { "& .MuiChip-label": { overflow: "hidden", textOverflow: "ellipsis" } }),
       }}
     />
   );
@@ -292,6 +307,8 @@ export function TicketLine({
   provider,
   quantityControl,
   actions,
+  correction,
+  allowQuantityCorrection = false,
   selected = false,
   unavailable = false,
   unavailableLabel,
@@ -304,6 +321,8 @@ export function TicketLine({
   provider?: ReactNode;
   quantityControl?: ReactNode;
   actions?: ReactNode;
+  correction?: ReactNode;
+  allowQuantityCorrection?: boolean;
 }>) {
   return (
     <Stack
@@ -312,11 +331,13 @@ export function TicketLine({
       minWidth={0}
       aria-label={title}
       sx={{
-        p: 1.5,
+        px: 1.25,
+        py: 1,
+        flexWrap: "wrap",
         borderBottom: "1px solid",
         borderColor: "divider",
         ...(selected ? selectedSx : {}),
-        ...(unavailable ? unavailableSx : {}),
+        ...(unavailable && !correction ? unavailableSx : {}),
       }}
     >
       {thumbnail ? (
@@ -337,7 +358,7 @@ export function TicketLine({
             {metadata}
           </Typography>
         ) : null}
-        {badge}
+        {badge ? <Box sx={{ alignSelf: "flex-start" }}>{badge}</Box> : null}
         {provider}
         <SurfaceState selected={selected} unavailable={unavailable} unavailableLabel={unavailableLabel} />
       </Stack>
@@ -346,8 +367,12 @@ export function TicketLine({
         sx={{ flex: "0 0 auto", minWidth: 0 }}
         gap={0.5}
       >
-        <Typography fontWeight={700}>{amount}</Typography>
-        <ActionSlot unavailable={unavailable}>{quantityControl}{actions}</ActionSlot>
+        <Stack direction="row" alignItems="center" gap={0.5}>
+          <Typography fontWeight={700}>{amount}</Typography>
+          {correction}
+        </Stack>
+        <ActionSlot unavailable={unavailable && !allowQuantityCorrection}>{quantityControl}</ActionSlot>
+        {actions ? <ActionSlot unavailable={unavailable}>{actions}</ActionSlot> : null}
       </Stack>
     </Stack>
   );
@@ -359,12 +384,14 @@ export function TipSelector({
   value,
   onChange,
   disabled = false,
+  sale = false,
 }: Readonly<{
   label: string;
   options: SelectOption[];
   value: string | null;
   onChange: (value: string | null) => void;
   disabled?: boolean;
+  sale?: boolean;
 }>) {
   return (
     <ToggleButtonGroup
@@ -375,7 +402,8 @@ export function TipSelector({
       disabled={disabled}
       sx={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(88px, 1fr))",
+        gridTemplateColumns: sale ? "repeat(4, minmax(0, 1fr))" : "repeat(auto-fit, minmax(88px, 1fr))",
+        ...(sale ? { "@container (max-width: 319px)": { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } } : {}),
         gap: 1,
       }}
     >
@@ -389,10 +417,15 @@ export function TipSelector({
             }
             sx={{
               minHeight: 44,
-              border: "1px solid !important",
+              border: "1px solid",
+              borderColor: "divider",
               borderRadius: "10px !important",
               px: 1,
-              "&.Mui-selected": selectedSx,
+              ...(sale ? { minHeight: 50, py: 0.5, lineHeight: 1.3 } : {}),
+              "&.Mui-selected": sale ? {
+                borderColor: "success.main", backgroundColor: "successTint", color: "success.main",
+                "&:hover": { backgroundColor: "successTint" },
+              } : selectedSx,
             }}
           >
             <Stack>

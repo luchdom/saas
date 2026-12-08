@@ -213,8 +213,9 @@ public sealed class CatalogModuleTests
     public void Embedded_Manifest_Is_Fictitious_And_Has_All_Catalog_Types()
     {
         var manifest = new CatalogDemoManifestCatalog().Load();
-        Assert.Equal(4, manifest.Items.Count);
-        Assert.Equal(Enum.GetValues<CatalogItemType>().Order(), manifest.Items.Select(item => item.Type).Order());
+        Assert.Equal(5, manifest.Items.Count);
+        Assert.Equal(Enum.GetValues<CatalogItemType>().Order(), manifest.Items.Select(item => item.Type).Distinct().Order());
+        Assert.Equal(2, manifest.Items.Count(item => item.Type == CatalogItemType.Product));
         Assert.All(manifest.Items, item => Assert.Equal("BRL", item.Currency));
     }
 
