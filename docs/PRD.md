@@ -40,10 +40,9 @@ the [catalog design reference](DESIGN_SYSTEM.md#catalog-management).
   a tag and avatar. New is the default tag. Keep clients with the same name
   as separate records. An Owner or Admin can archive clients.
 - In Sell, search active customers by name, email or tag. Cashiers can
-  create a client in Clients and return to the current item, then choose the
+  create a client in Clients and return to the current ticket, then choose the
   client explicitly. They can change or remove the customer and leave the
-  sale as a walk-in. The temporary selection is scoped to the signed-in
-  shop and clears when the shop or session changes.
+  sale as a walk-in. The register keeps the customer with the saved ticket.
 - An Owner or Admin can register, search, edit and archive staff profiles.
   Active staff appear as provider choices for a selected service. Staff
   titles and client tags are labels. Use tenant membership to grant login
@@ -51,18 +50,33 @@ the [catalog design reference](DESIGN_SYSTEM.md#catalog-management).
 
 Follow the [directory and picker design](DESIGN_SYSTEM.md#clients-and-staff).
 
+## Current Sale and parked tickets
+
+- Repeat products and gift merchandise increment the same line. Each
+  service selection adds its own line with an assignable provider.
+  Quantity changes and removals update the total. Clear all removes the
+  active ticket, including the customer and tip.
+- The register keeps one active sale. Park a nonempty ticket and resume or
+  discard it from Parked sales. Resuming a parked ticket parks any nonempty
+  active ticket in the same operation. Reload restores the active sale
+  and parked tickets for that register.
+- Orders calculates subtotal, tax, tip and total in BRL. A percentage tip
+  uses the service subtotal before tax when it is positive, or the full
+  item subtotal otherwise. Choose No tip, 15%, 18%, 20%, 25%, or a custom
+  amount. The tip recipient is separate from each service provider.
+- Charge checks the current prices and taxes. Review changed amounts
+  before proceeding. Remove any unavailable item to get a usable quote.
+
+Follow the [ticket design](DESIGN_SYSTEM.md#current-sale-and-parked-tickets).
+
 ## Remaining counter-sale work
 
-1. Build a saved Current Sale. Repeat products increment quantities. Each
-   service occupies its own line. Use active staff profiles for tip
-   attribution. Keep the customer, staff and tip when parking and resuming
-   a ticket.
-2. Complete the sale once and issue an itemized, numbered receipt. Cash
+1. Complete the sale once and issue an itemized, numbered receipt. Cash
    validates the amount and shows change. Cashiers record Pix and card
    approved in the shop's existing payment tools. Card reader is available
    for any sale. A keyed or saved card requires an attached customer and the
    payment provider handles the card details.
-3. Reopen the receipt by number and check daily cash received less change.
+2. Reopen the receipt by number and check daily cash received less change.
    Preserve the sale amounts and payment method after catalog edits.
 
 Measure the first release by completing a walk-in and an identified sale,

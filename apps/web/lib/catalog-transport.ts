@@ -5,13 +5,13 @@ export async function cancelCatalogResponse(response: Pick<Response, 'body'>): P
   await response.body?.cancel();
 }
 
-export async function readBoundedCatalogJson(response: Pick<Response, 'headers' | 'body'>): Promise<unknown> {
+export async function readBoundedCatalogJson(response: Pick<Response, 'headers' | 'body'>, limit = CATALOG_RESPONSE_LIMIT): Promise<unknown> {
   const length = Number(response.headers.get('content-length'));
-  if (Number.isFinite(length) && length > CATALOG_RESPONSE_LIMIT) {
+  if (Number.isFinite(length) && length > limit) {
     await cancelCatalogResponse(response);
-    throw new Error('Catalog response exceeded the bounded transport limit.');
+    throw new Error('Response exceeded the bounded transport limit.');
   }
-  if (!response.body) throw new Error('Catalog response body is missing.');
+  if (!response.body) throw new Error('Response body is missing.');
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -19,9 +19,9 @@ export async function readBoundedCatalogJson(response: Pick<Response, 'headers' 
     const { done, value } = await reader.read();
     if (done) break;
     total += value.byteLength;
-    if (total > CATALOG_RESPONSE_LIMIT) {
+    if (total > limit) {
       await reader.cancel();
-      throw new Error('Catalog response exceeded the bounded transport limit.');
+      throw new Error('Response exceeded the bounded transport limit.');
     }
     chunks.push(value);
   }
@@ -34,6 +34,6 @@ export async function readBoundedCatalogJson(response: Pick<Response, 'headers' 
   try {
     return JSON.parse(new TextDecoder().decode(result)) as unknown;
   } catch {
-    throw new Error('Catalog response was not JSON.');
+    throw new Error('Response was not JSON.');
   }
 }

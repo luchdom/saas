@@ -89,8 +89,11 @@ regular local stack first so both stacks do not try to use the same ports.
 docker compose -p saas-pos-demo --env-file .env.demo --profile fullstack up --build
 ```
 
-The demo includes sample Admin and Support accounts. Keep the sample database
-isolated from real tenants and share the password only with intended users.
+Choose **Demo User** and open **Example Retail** to use the São Paulo
+register. Two coffee products and a service are ready to sell. The
+demo register uses tax-inclusive prices. The sample Owner can
+manage the catalog and staff. Keep the sample database isolated from real
+tenants and share the password only with intended users.
 
 ## Stop the stack
 

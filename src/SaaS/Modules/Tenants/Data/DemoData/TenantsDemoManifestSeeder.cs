@@ -1,16 +1,26 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SaaS.Modules.Tenants.Data.Entities;
+using SaaS.Modules.Tenants.ProvisionPosShop;
+using SaaS.Shared.Configuration;
 using SaaS.Shared.Configuration.DemoData;
 
 namespace SaaS.Modules.Tenants.Data.DemoData;
 
 /// <summary>Reconciles only manifest-owned tenant fixtures.</summary>
-public sealed class TenantsDemoManifestSeeder(TenantsDbContext dbContext) : IPublishedDemoManifestSeeder
+public sealed class TenantsDemoManifestSeeder(
+    TenantsDbContext dbContext,
+    IOptionsMonitor<DemoModeOptions> demoOptions) : IPublishedDemoManifestSeeder
 {
+    private static readonly Guid ExampleRetailTenantId = new("4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201");
+    private static readonly Guid ExampleRetailLocationId = new("11500000-0000-0000-0000-000000000001");
+    private static readonly Guid ExampleRetailRegisterId = new("11500000-0000-0000-0000-000000000002");
+    private const string ExampleRetailOwnerId = "demo-owner-001";
     private TenantsSeedPlan? seedPlan;
 
     public async Task PreflightAsync(PublishedDemoManifest manifest, CancellationToken cancellationToken)
     {
+        seedPlan = null;
         ArgumentNullException.ThrowIfNull(manifest);
         var ids = manifest.Tenants.Select(item => item.Id).ToArray();
         var slugs = manifest.Tenants.Select(item => item.Slug).ToArray();
@@ -18,7 +28,10 @@ public sealed class TenantsDemoManifestSeeder(TenantsDbContext dbContext) : IPub
             .Where(item => ids.Contains(item.Id) || slugs.Contains(item.Slug))
             .ToListAsync(cancellationToken);
         Validate(manifest.Tenants, existing);
-        seedPlan = new TenantsSeedPlan(manifest, existing);
+        var newShop = demoOptions.CurrentValue.Enabled
+            ? await PlanExampleRetailShopAsync(manifest, cancellationToken)
+            : null;
+        seedPlan = new TenantsSeedPlan(manifest, existing, newShop);
     }
 
     public async Task ApplyAsync(PublishedDemoManifest manifest, CancellationToken cancellationToken)
@@ -42,6 +55,11 @@ public sealed class TenantsDemoManifestSeeder(TenantsDbContext dbContext) : IPub
             tenant.UpdatedAtUtc = seed.UpdatedAtUtc;
         }
 
+        if (plan.NewShop is not null)
+        {
+            dbContext.PosShops.Add(plan.NewShop);
+        }
+
         if (dbContext.ChangeTracker.HasChanges())
         {
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -52,6 +70,59 @@ public sealed class TenantsDemoManifestSeeder(TenantsDbContext dbContext) : IPub
     {
         await PreflightAsync(manifest, cancellationToken);
         await ApplyAsync(manifest, cancellationToken);
+    }
+
+    private async Task<PosShopEntity?> PlanExampleRetailShopAsync(PublishedDemoManifest manifest, CancellationToken cancellationToken)
+    {
+        var tenant = manifest.Tenants.SingleOrDefault(item =>
+            item.Id == ExampleRetailTenantId && item.Status == TenantStatus.Active.ToString());
+        if (tenant is null)
+        {
+            return null;
+        }
+
+        var owner = manifest.Profiles.SingleOrDefault(profile =>
+            profile.UserId == ExampleRetailOwnerId && profile.PlatformRole == "User" && profile.Status == "Active");
+        if (tenant.Slug != "example-retail" || owner is null || !manifest.Memberships.Any(membership =>
+                membership.TenantId == tenant.Id && membership.UserId == owner.UserId && membership.Role == "Owner"))
+        {
+            throw new InvalidOperationException("The Example Retail POS fixture requires its manifest-owned tenant and owner.");
+        }
+
+        var options = new ProvisionPosShopOptions
+        {
+            TenantSlug = tenant.Slug,
+            TenantName = tenant.Name,
+            OwnerEmail = owner.Email,
+            LocationName = "São Paulo Centro",
+            RegisterName = "Register 1",
+            PricingMode = "inclusive"
+        };
+        if (!options.IsValid())
+        {
+            throw new InvalidOperationException("The Example Retail POS fixture settings are invalid.");
+        }
+
+        var existing = await dbContext.PosShops.AsNoTracking()
+            .Where(shop => shop.TenantId == tenant.Id || shop.LocationId == ExampleRetailLocationId ||
+                shop.RegisterId == ExampleRetailRegisterId)
+            .ToListAsync(cancellationToken);
+        if (existing.Any(shop => shop.TenantId != tenant.Id || shop.LocationId != ExampleRetailLocationId ||
+                shop.RegisterId != ExampleRetailRegisterId || shop.InitialOwnerUserId != owner.UserId))
+        {
+            throw new InvalidOperationException("The Example Retail POS fixture conflicts with an existing shop.");
+        }
+
+        return existing.Count > 0 ? null : new PosShopEntity
+        {
+            TenantId = tenant.Id,
+            LocationId = ExampleRetailLocationId,
+            LocationName = options.LocationName,
+            RegisterId = ExampleRetailRegisterId,
+            RegisterName = options.RegisterName,
+            PricesIncludeTax = options.PricesIncludeTax,
+            InitialOwnerUserId = owner.UserId
+        };
     }
 
     private static void Validate(IReadOnlyList<PublishedDemoTenant> seeds, IReadOnlyList<TenantEntity> existing)
@@ -82,5 +153,8 @@ public sealed class TenantsDemoManifestSeeder(TenantsDbContext dbContext) : IPub
         UpdatedAtUtc = source.UpdatedAtUtc
     };
 
-    private sealed record TenantsSeedPlan(PublishedDemoManifest Manifest, IReadOnlyList<TenantEntity> ExistingTenants);
+    private sealed record TenantsSeedPlan(
+        PublishedDemoManifest Manifest,
+        IReadOnlyList<TenantEntity> ExistingTenants,
+        PosShopEntity? NewShop);
 }

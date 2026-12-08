@@ -8,6 +8,7 @@ using SaaS.Modules.Billing.Data;
 using SaaS.Modules.Catalog.Data;
 using SaaS.Modules.Customers.Data;
 using SaaS.Modules.Memberships.Data;
+using SaaS.Modules.Orders.Data;
 using SaaS.Modules.Staff.Data;
 using SaaS.Modules.Tenants.Data;
 using SaaS.Modules.Tenants.ProvisionPosShop;
@@ -48,6 +49,7 @@ public static class WebApplicationExtensions
         var membershipsDbContext = services.GetRequiredService<MembershipsDbContext>();
         var customersDbContext = services.GetRequiredService<CustomersDbContext>();
         var staffDbContext = services.GetRequiredService<StaffDbContext>();
+        var ordersDbContext = services.GetRequiredService<OrdersDbContext>();
         var demoOptions = services.GetRequiredService<IOptionsMonitor<DemoModeOptions>>().CurrentValue;
 
         await RunWithDemoSetupLockAsync(services, demoOptions, async () =>
@@ -63,6 +65,7 @@ public static class WebApplicationExtensions
                 await membershipsDbContext.Database.MigrateAsync();
                 await customersDbContext.Database.MigrateAsync();
                 await staffDbContext.Database.MigrateAsync();
+                await ordersDbContext.Database.MigrateAsync();
             }
 
             if (seed)
@@ -95,6 +98,7 @@ public static class WebApplicationExtensions
         var membershipsDbContext = services.GetRequiredService<MembershipsDbContext>();
         var customersDbContext = services.GetRequiredService<CustomersDbContext>();
         var staffDbContext = services.GetRequiredService<StaffDbContext>();
+        var ordersDbContext = services.GetRequiredService<OrdersDbContext>();
 
         await RunWithDemoSetupLockAsync(services, demoOptions, async () =>
         {
@@ -107,6 +111,7 @@ public static class WebApplicationExtensions
             await membershipsDbContext.Database.MigrateAsync();
             await customersDbContext.Database.MigrateAsync();
             await staffDbContext.Database.MigrateAsync();
+            await ordersDbContext.Database.MigrateAsync();
             await SeedAsync(services, options.SeedReferenceData || demoOptions.Enabled, demoOptions);
         });
     }

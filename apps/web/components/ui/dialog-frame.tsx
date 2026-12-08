@@ -1,7 +1,7 @@
 'use client';
 
 import { Dialog, DialogActions, DialogContent, DialogTitle, IconButton } from '@mui/material';
-import type { RefObject } from 'react';
+import { useId, type RefObject } from 'react';
 
 export function DialogFrame({
   open,
@@ -28,9 +28,11 @@ export function DialogFrame({
   initialFocusRef?: RefObject<HTMLElement | null>;
   narrowActionOrder?: 'source' | 'reverse';
 }>) {
+  const titleId = useId();
   return (
     <Dialog
       open={open}
+      aria-labelledby={titleId}
       onClose={onClose}
       fullWidth
       maxWidth={compact ? false : 'sm'}
@@ -38,7 +40,7 @@ export function DialogFrame({
         paper: compact ? { sx: { width: { xs: 'calc(100vw - 32px)', sm: 480 }, maxWidth: 480, maxHeight: 'calc(100vh - 48px)', m: { xs: 2, sm: 3 }, borderRadius: 'var(--aura-radius-large)' } } : undefined,
         transition: initialFocusRef ? { onEntered: () => initialFocusRef.current?.focus() } : undefined
       }}>
-      <DialogTitle sx={{ pr: 7 }}>{title}</DialogTitle>
+      <DialogTitle id={titleId} sx={{ pr: 7 }}>{title}</DialogTitle>
       <IconButton
         aria-label={closeLabel}
         disabled={closeDisabled}

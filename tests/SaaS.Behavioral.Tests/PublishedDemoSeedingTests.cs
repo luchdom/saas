@@ -37,7 +37,7 @@ public sealed class PublishedDemoSeedingTests
         await tenantsContext.SaveChangesAsync();
         await membershipsContext.SaveChangesAsync();
 
-        var tenantSeeder = new TenantsDemoManifestSeeder(tenantsContext);
+        var tenantSeeder = new TenantsDemoManifestSeeder(tenantsContext, EnabledDemoModeOptions);
         var membershipSeeder = new MembershipsDemoManifestSeeder(membershipsContext, EnabledDemoModeOptions);
         await tenantSeeder.SeedAsync(manifest, CancellationToken.None);
         await membershipSeeder.SeedAsync(manifest, CancellationToken.None);
@@ -94,7 +94,7 @@ public sealed class PublishedDemoSeedingTests
         var manifest = new EmbeddedPublishedDemoManifestLoader().Load();
         await using var tenantsContext = CreateTenantsContext();
         await using var membershipsContext = CreateMembershipsContext();
-        var tenantSeeder = new TenantsDemoManifestSeeder(tenantsContext);
+        var tenantSeeder = new TenantsDemoManifestSeeder(tenantsContext, EnabledDemoModeOptions);
         var membershipSeeder = new MembershipsDemoManifestSeeder(membershipsContext, EnabledDemoModeOptions);
         await tenantSeeder.SeedAsync(manifest, CancellationToken.None);
         await membershipSeeder.SeedAsync(manifest, CancellationToken.None);
@@ -142,7 +142,7 @@ public sealed class PublishedDemoSeedingTests
         });
         await dbContext.SaveChangesAsync();
 
-        var seeder = new TenantsDemoManifestSeeder(dbContext);
+        var seeder = new TenantsDemoManifestSeeder(dbContext, EnabledDemoModeOptions);
         await Assert.ThrowsAsync<InvalidOperationException>(() => seeder.SeedAsync(manifest, CancellationToken.None));
 
         Assert.Single(await dbContext.Tenants.AsNoTracking().ToListAsync());
@@ -176,13 +176,14 @@ public sealed class PublishedDemoSeedingTests
         var manifest = new EmbeddedPublishedDemoManifestLoader().Load();
         await using var tenantsContext = CreateTenantsContext();
         await using var membershipsContext = CreateMembershipsContext();
-        var tenantSeeder = new TenantsDemoManifestSeeder(tenantsContext);
+        var tenantSeeder = new TenantsDemoManifestSeeder(tenantsContext, DisabledDemoModeOptions);
         var membershipSeeder = new MembershipsDemoManifestSeeder(membershipsContext, DisabledDemoModeOptions);
 
         await tenantSeeder.SeedAsync(manifest, CancellationToken.None);
         await membershipSeeder.SeedAsync(manifest, CancellationToken.None);
 
         Assert.Equal(manifest.Tenants.Count, await tenantsContext.Tenants.CountAsync());
+        Assert.Empty(await tenantsContext.PosShops.ToListAsync());
         Assert.Empty(await membershipsContext.Memberships.ToListAsync());
     }
 

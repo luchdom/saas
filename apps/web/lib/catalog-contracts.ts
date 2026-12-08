@@ -32,16 +32,9 @@ export type LoadCatalogResult =
   | { outcome: 'accepted'; data: CatalogPage }
   | { outcome: 'forbidden' | 'retry' };
 
-/** Ephemeral, client-memory-only selection context. It is never a sale, cart, or mutation payload. */
-export type TicketLineIntent =
-  | { kind: 'catalog'; catalogItemId: string; itemType: CatalogItemType; name: string; displayAmount: string | null }
-  | { kind: 'custom-item'; name: string; decimalAmount: string }
-  | { kind: 'custom-gift-amount'; name: string; decimalAmount: string };
-
 const CATALOG_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATALOG_TYPES: readonly CatalogItemType[] = ['Product', 'Service', 'Contract', 'GiftCard'];
 const VIEWS: readonly CatalogView[] = ['grid', 'list'];
-const AMOUNT = /^(?:0|[1-9]\d{0,6})(?:[.,]\d{1,2})?$/;
 const CURRENCY = /^[A-Z]{3}$/;
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -99,26 +92,6 @@ export function parseCatalogPage(value: unknown, expectedPageSize = 24): Catalog
   };
 }
 
-export function parseCatalogAmount(value: string): string | null {
-  const trimmed = value.trim();
-  if (value !== trimmed || !AMOUNT.test(trimmed)) return null;
-  const normalized = trimmed.replace(',', '.');
-  const decimal = Number(normalized);
-  return Number.isFinite(decimal) && decimal > 0 && decimal <= 1_000_000 ? normalized : null;
-}
-
-export function createCatalogIntent(item: CatalogItem): TicketLineIntent {
-  return { kind: 'catalog', catalogItemId: item.id, itemType: item.type, name: item.name, displayAmount: item.displayAmount === null ? null : item.displayAmount.toFixed(2) };
-}
-
-export function createCustomIntent(kind: 'custom-item' | 'custom-gift-amount', name: string, decimalAmount: string): TicketLineIntent {
-  return { kind, name, decimalAmount };
-}
-
-export function intentLabel(intent: TicketLineIntent): string {
-  return intent.kind === 'catalog' ? intent.name : intent.kind === 'custom-item' ? 'Custom item' : 'Custom gift amount';
-}
-
 export function catalogPageRange(page: Pick<CatalogPage, 'pagination'> | null): { start: number; end: number; total: number } {
   if (!page || page.pagination.totalCount === 0) return { start: 0, end: 0, total: 0 };
   const start = (page.pagination.page - 1) * page.pagination.pageSize + 1;
@@ -127,6 +100,6 @@ export function catalogPageRange(page: Pick<CatalogPage, 'pagination'> | null): 
 }
 
 /** The only allowed presentation after an authorization loss: no prior catalog fact remains. */
-export function forbiddenCatalogPresentation(): { catalog: null; intent: null; announcement: '' } {
-  return { catalog: null, intent: null, announcement: '' };
+export function forbiddenCatalogPresentation(): { catalog: null; announcement: '' } {
+  return { catalog: null, announcement: '' };
 }

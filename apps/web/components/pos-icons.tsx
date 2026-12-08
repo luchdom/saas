@@ -76,6 +76,7 @@ export function CheckIcon(props: PosIconProps) {
   return <PosIcon strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m20 6-11 11-5-5" /></PosIcon>;
 }
 export const BarcodeIcon = makePathIcon("M3 5v14M8 5v14M12 5v14M17 5v14M21 5v14", true, false);
+export const TrashIcon = makePathIcon("M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 9v7m4-7v7", true);
 export const ParkedSaleIcon = makePathIcon("M6 2v6a6 6 0 0 0 12 0V2M6 2h12M12 14v8", true);
 export function RegisterIcon(props: PosIconProps) {
   return (

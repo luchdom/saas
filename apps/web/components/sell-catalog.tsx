@@ -1,33 +1,31 @@
 'use client';
 
-import { Alert, Button, CircularProgress, Drawer, TextField, useMediaQuery } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Drawer, useMediaQuery } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadCatalogAction } from '../app/dashboard/sell-actions';
-import { loadSellPeopleChoices, revalidateSellPeople, type SellPersonChoice } from '../app/dashboard/sell-people-actions';
+import { type SellPersonChoice } from '../app/dashboard/sell-people-actions';
 import { CatalogQueryLifecycle } from '../lib/catalog-query-lifecycle';
 import { catalogEntryInteraction } from '../lib/catalog-interaction-state';
 import type { PosShop } from '../lib/catalog-management-contracts';
-import { ClientTagBadge } from './people/client-tag';
-import { PersonAvatar } from './people/person-avatar';
-import { emptySellDraft, useSellDraft, type SellDraft } from './sell-draft';
-import { SellPersonPicker, type SellPicker } from './sell-person-picker';
+import { CurrentSale, type SalePickerTarget } from './current-sale';
+import { ParkedSales } from './parked-sales';
+import { SaleCustomTip } from './sale-custom-tip';
+import { SaleReview, type SaleReviewQuote } from './sale-review';
+import { SellPersonPicker } from './sell-person-picker';
+import { useSavedSale } from './use-saved-sale';
+import { matchesSaleTarget, saleMoney, saleUnits, type SaleCommand, type SaleTarget } from '../lib/sale-draft-contracts';
 import { CatalogTile } from './catalog-tile';
 import {
-  AddIcon, BarcodeIcon, CatalogIcon, CloseIcon, ListIcon, ParkedSaleIcon,
-  ProfileIcon, RegisterIcon, ScheduleIcon, SearchIcon, SellIcon, ShoppingBagIcon
+  AddIcon, BarcodeIcon, CatalogIcon, ListIcon, ParkedSaleIcon,
+  RegisterIcon, ScheduleIcon, SearchIcon, SellIcon, ShoppingBagIcon
 } from './pos-icons';
-import { DialogFrame } from './ui/dialog-frame';
 import { EmptyState } from './ui/empty-state';
 import { ErrorState } from './ui/error-state';
 import { LoadingState } from './ui/loading-state';
 import {
-  parseCatalogAmount,
   resolveCatalogView,
   catalogPageRange,
-  createCatalogIntent,
-  createCustomIntent,
   forbiddenCatalogPresentation,
-  intentLabel,
   type CatalogItem,
   type CatalogItemType,
   type CatalogPage,
@@ -47,8 +45,11 @@ const tabs: ReadonlyArray<{ type: CatalogItemType; label: string }> = [
   { type: 'GiftCard', label: 'Gift Cards' }
 ];
 
+type SaleEditor =
+  | { kind: 'person'; picker: SalePickerTarget; revision: Required<SaleTarget> }
+  | { kind: 'custom-tip'; revision: Required<SaleTarget> };
+
 type CatalogStatus = 'ready' | 'loading' | 'forbidden' | 'retry';
-type DialogKind = 'item' | 'gift' | null;
 
 function labelForType(type: CatalogItemType): string {
   return tabs.find(tab => tab.type === type)?.label ?? 'Catalog';
@@ -92,24 +93,26 @@ function ViewToggle({ value, onChange, disabled }: Readonly<{ value: CatalogView
   </div>;
 }
 
-function CatalogEntry({ item, view, showType, onSelect, status }: Readonly<{
+function CatalogEntry({ item, view, showType, onSelect, status, canAdd }: Readonly<{
   item: CatalogItem;
   view: CatalogView;
   showType: boolean;
   onSelect: (item: CatalogItem) => void;
   status: CatalogStatus;
+  canAdd: boolean;
 }>) {
-  const interaction = catalogEntryInteraction(status, item.isAvailable);
+  const supported = item.type === 'Product' || item.type === 'Service';
+  const interaction = catalogEntryInteraction(status, item.isAvailable && supported);
   const amount = formatAmount(item);
   const accessibleName = [item.name, typeLabel(item.type), amount, item.metadata, item.description,
-    item.isAvailable ? 'choose for the next sale' : 'unavailable'].filter(Boolean).join(', ');
+    !supported ? 'Unavailable for sale' : item.isAvailable && canAdd ? 'Add to Current Sale' : 'unavailable'].filter(Boolean).join(', ');
   return (
     <button
       type="button"
       className={styles.entry}
-      data-available={item.isAvailable}
+      data-available={item.isAvailable && supported}
       data-refreshing={status === 'loading' || undefined}
-      disabled={interaction.disabled}
+      disabled={interaction.disabled || !canAdd}
       onClick={() => onSelect(item)}
       aria-label={accessibleName}
       title={item.description ?? undefined}>
@@ -120,82 +123,12 @@ function CatalogEntry({ item, view, showType, onSelect, status }: Readonly<{
           {showType ? <span className={styles.typeBadge} data-type={item.type}>{typeLabel(item.type)}</span> : null}
         </span>
         <span className={styles.metadata} data-low-stock={item.metadata?.toLowerCase() === 'low stock' || undefined}>
-          {item.isAvailable ? item.metadata ?? item.description : 'Unavailable'}
+          {!supported ? 'Unavailable for sale' : item.isAvailable ? item.metadata ?? item.description : 'Unavailable'}
         </span>
       </span>
       <strong className={styles.entryPrice}>{amount}</strong>
       {view === 'list' ? <span className={styles.addAffordance}><AddIcon /></span> : null}
     </button>
-  );
-}
-
-function SaleTicket({ draft, canPick, retry, onPick, onClear, onClose }: Readonly<{
-  draft: SellDraft;
-  canPick: boolean;
-  retry: (() => void) | null;
-  onPick: (kind: SellPicker) => void;
-  onClear: () => void;
-  onClose?: () => void;
-}>) {
-  const { line, client, provider } = draft;
-  const intent = line?.intent;
-  return (
-    <aside className={styles.ticket} aria-label="Current Sale">
-      <div className={styles.ticketHead}>
-        <div className={styles.ticketTop}>
-          <h2>Current Sale <span className={styles.count}>{intent ? 1 : 0}</span></h2>
-          <button className={styles.clearTicket} type="button" onClick={onClear} disabled={!intent && !client}>Clear all</button>
-          {onClose ? <button className={styles.ticketClose} type="button" onClick={onClose} aria-label="Close current sale"><CloseIcon /></button> : null}
-        </div>
-        <button type="button" className={styles.customer} disabled={!canPick} onClick={() => onPick('client')} aria-haspopup="dialog">
-          {client ? <PersonAvatar fullName={client.fullName} color={client.avatarColor} kind="client" size={34} />
-            : <span className={styles.customerAvatar}><ProfileIcon /></span>}
-          <span className={styles.customerText}>
-            <strong>{client?.fullName ?? 'Add customer'}</strong>
-            {client ? <span>{client.email ? <span>{client.email}</span> : null}<ClientTagBadge tag={client.tag} /></span> : <span>Walk-in sale</span>}
-          </span>
-          <svg className={styles.customerChevron} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-        </button>
-        {retry ? <Alert severity="warning" className={styles.peopleRetry} action={<Button onClick={retry}>Try again</Button>}>
-          Couldn’t verify the people on this sale.
-        </Alert> : null}
-      </div>
-      <div className={styles.ticketLines}>
-        {intent ? (
-          <div className={styles.ticketLine}>
-            <span className={styles.thumbnail}><ShoppingBagIcon /></span>
-            <span className={styles.ticketLineName}>
-              <strong>{intent.name}</strong>
-              <span>{intent.kind === 'catalog' ? typeLabel(intent.itemType) : intentLabel(intent)}</span>
-              {intent.kind === 'catalog' && intent.itemType === 'Service' ? <button
-                type="button"
-                className={styles.provider}
-                disabled={!canPick}
-                aria-haspopup="dialog"
-                aria-label={provider ? `Change provider, ${provider.fullName}` : 'Assign provider'}
-                onClick={() => onPick('staff')}>
-                {provider ? <PersonAvatar fullName={provider.fullName} color={provider.avatarColor} kind="staff" size={20} />
-                  : <span className={styles.providerPlaceholder} aria-hidden="true">?</span>}
-                {provider?.fullName ?? 'Assign staff'}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-              </button> : null}
-            </span>
-            <strong>{line.amount}</strong>
-          </div>
-        ) : null}
-      </div>
-      {intent ? (
-        <div className={styles.ticketFoot}>
-          <div><span>Subtotal</span><strong>{line.amount}</strong></div>
-          <button type="button" disabled title="Checkout is unavailable">Checkout</button>
-        </div>
-      ) : (
-        <div className={styles.ticketEmpty}>
-          <span className={styles.bag}><ShoppingBagIcon /></span>
-          <p><strong>No items yet</strong><span>Tap a product, service, contract or gift card to start a sale.</span></p>
-        </div>
-      )}
-    </aside>
   );
 }
 
@@ -220,28 +153,27 @@ export function SellCatalog({
 }>) {
   const initialPage = initialResult.outcome === 'accepted' ? initialResult.data : null;
   const [catalog, setCatalog] = useState<CatalogPage | null>(initialPage);
-  const [status, setStatus] = useState<CatalogStatus>(initialResult.outcome === 'accepted' ? 'ready' : initialResult.outcome);
+  const [catalogStatus, setStatus] = useState<CatalogStatus>(initialResult.outcome === 'accepted' ? 'ready' : initialResult.outcome);
   const [query, setQuery] = useState<CatalogQuery>({ type: 'Product', search: '', page: 1, pageSize: PAGE_SIZE });
   const [searchInput, setSearchInput] = useState('');
   const [view, setView] = useState<CatalogView>(resolveCatalogView(null, initialPage?.defaultView));
-  const [draft, setDraft] = useSellDraft();
-  const [picker, setPicker] = useState<SellPicker | null>(null);
-  const hadDraftOnEntry = useRef(Boolean(draft.line || draft.client || draft.provider));
-  const draftRef = useRef(draft);
-  const checks = useRef(0);
-  const [verification, setVerification] = useState<'checking' | 'ready' | 'retry'>(
-    peopleEnabled && hadDraftOnEntry.current ? 'checking' : 'ready'
-  );
-  const accessLost = status === 'forbidden';
-  const [peopleAnnouncement, setPeopleAnnouncement] = useState('');
+  const draftEnabled = peopleEnabled && initialResult.outcome !== 'forbidden';
+  const sale = useSavedSale(draftEnabled, { tenantId, scope: workspaceScope, registerId: shop?.registerId ?? null });
+  const draftDenied = draftEnabled && sale.response?.outcome === 'forbidden';
+  const status = draftDenied ? 'forbidden' : catalogStatus;
+  const [editor, setEditor] = useState<SaleEditor | null>(null);
   const [dateLabel, setDateLabel] = useState('');
   const [ticketOpen, setTicketOpen] = useState(false);
   const compact = useMediaQuery('(max-width: 900px)');
-  const [dialog, setDialog] = useState<DialogKind>(null);
-  const [itemName, setItemName] = useState('');
-  const [amount, setAmount] = useState('');
-  const [nameError, setNameError] = useState('');
-  const [amountError, setAmountError] = useState('');
+  const [parkedOpen, setParkedOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [quote, setQuote] = useState<SaleReviewQuote | null>(null);
+  const [reviewPending, setReviewPending] = useState(false);
+  const desktopHeading = useRef<HTMLHeadingElement>(null);
+  const drawerHeading = useRef<HTMLHeadingElement>(null);
+  const drawerTrigger = useRef<HTMLButtonElement>(null);
+  const parkedTrigger = useRef<HTMLButtonElement>(null);
+  const catalogMedia = useRef(new Map(initialPage?.items.map(item => [item.id, item])));
   const [announcement, setAnnouncement] = useState(initialPage ? `${initialPage.pagination.totalCount} catalog items found.` : '');
   const requestSequence = useRef(0);
   const queryRef = useRef(query);
@@ -249,77 +181,24 @@ export function SellCatalog({
   const searchTimer = useRef<number | null>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
-  const customItemTrigger = useRef<HTMLButtonElement>(null);
-  const customGiftTrigger = useRef<HTMLButtonElement>(null);
-  const itemNameField = useRef<HTMLInputElement>(null);
-  const itemAmountField = useRef<HTMLInputElement>(null);
-  const giftAmountField = useRef<HTMLInputElement>(null);
-
+  const resetDraftAccess = sale.loseAccess;
   const loseAccess = useCallback(() => {
     requestSequence.current++;
-    checks.current++;
     const masked = forbiddenCatalogPresentation();
     setCatalog(masked.catalog);
-    setDraft(emptySellDraft);
+    resetDraftAccess();
+    catalogMedia.current.clear();
     setAnnouncement(masked.announcement);
     setStatus('forbidden');
-    setPicker(null);
+    setEditor(null);
     setTicketOpen(false);
-    setPeopleAnnouncement('');
-  }, [setDraft]);
-
-  useEffect(() => { draftRef.current = draft; }, [draft]);
-
-  const verifyPeople = useCallback(async () => {
-    const sequence = ++checks.current;
-    const clientId = draftRef.current.client?.id ?? null;
-    const providerId = draftRef.current.provider?.id ?? null;
-    setVerification('checking');
-    const result = await revalidateSellPeople({ tenantId, scope: workspaceScope }, clientId, providerId)
-      .catch(() => ({ outcome: 'retry' } as const));
-    if (sequence !== checks.current) return;
-    if (result.outcome === 'forbidden') { loseAccess(); return; }
-    if (result.outcome !== 'accepted') { setVerification('retry'); return; }
-    const { client, provider } = result.value;
-    setDraft(current => ({
-      ...current,
-      client: (current.client?.id ?? null) === clientId ? client : current.client,
-      provider: (current.provider?.id ?? null) === providerId ? provider : current.provider
-    }));
-    if (clientId && !client) setPeopleAnnouncement('The customer is no longer available.');
-    else if (providerId && !provider) setPeopleAnnouncement('The provider is no longer available.');
-    setVerification('ready');
-  }, [loseAccess, setDraft, tenantId, workspaceScope]);
-
+    setParkedOpen(false);
+    setReviewOpen(false);
+    setQuote(null);
+  }, [resetDraftAccess]);
   useEffect(() => {
-    if (accessLost) {
-      setDraft(emptySellDraft);
-      return;
-    }
-    if (!peopleEnabled) return;
-    function refresh() { void verifyPeople(); }
-    function whenVisible() {
-      if (document.visibilityState === 'visible') refresh();
-      else {
-        checks.current++;
-        setPicker(null);
-        setVerification('checking');
-      }
-    }
-    function onPageShow(event: PageTransitionEvent) {
-      if (event.persisted) refresh();
-    }
-    if (hadDraftOnEntry.current) refresh();
-    window.addEventListener('focus', refresh);
-    window.addEventListener('pageshow', onPageShow);
-    document.addEventListener('visibilitychange', whenVisible);
-    return () => {
-      checks.current++;
-      window.removeEventListener('focus', refresh);
-      window.removeEventListener('pageshow', onPageShow);
-      document.removeEventListener('visibilitychange', whenVisible);
-    };
-  }, [peopleEnabled, accessLost, setDraft, verifyPeople]);
+    if (draftDenied && catalogStatus !== 'forbidden') loseAccess();
+  }, [catalogStatus, draftDenied, loseAccess]);
 
   useEffect(() => {
     if (!initialPage) return;
@@ -365,6 +244,7 @@ export function SellCatalog({
       void load({ ...next, page: lastPage }, focusResults);
       return;
     }
+    for (const item of result.data.items) catalogMedia.current.set(item.id, item);
     setCatalog(result.data);
     setStatus('ready');
     setAnnouncement(range.total === 0 ? 'No catalog items found.' : `Showing ${range.start} to ${range.end} of ${range.total} catalog items.`);
@@ -372,18 +252,8 @@ export function SellCatalog({
   }
 
   function chooseItem(item: CatalogItem) {
-    if (status !== 'ready' || !catalog || !item.isAvailable) return;
-    const line = { intent: createCatalogIntent(item), amount: formatAmount(item) };
-    setDraft(current => ({ ...current, line, provider: null }));
-    if (item.type !== 'Service' || !peopleEnabled) return;
-    const sequence = checks.current;
-    void loadSellPeopleChoices({ tenantId, scope: workspaceScope }, 'staff', { search: '', page: 1 }).then(result => {
-      if (sequence !== checks.current) return;
-      if (result.outcome === 'forbidden') { loseAccess(); return; }
-      if (result.outcome !== 'accepted' || result.value.kind !== 'staff') return;
-      const provider = result.value.page.items[0];
-      if (provider) setDraft(current => current.line === line && !current.provider ? { ...current, provider } : current);
-    }).catch(() => { /* A provider can still be selected explicitly. */ });
+    if (status !== 'ready' || !catalog || !item.isAvailable || !canAdd) return;
+    if (item.type === 'Product' || item.type === 'Service') sale.submit({ kind: 'AddItem', catalogItemId: item.id });
   }
 
   function changeType(type: CatalogItemType) {
@@ -413,62 +283,6 @@ export function SellCatalog({
     }, 350);
   }
 
-  function openDialog(kind: Exclude<DialogKind, null>) {
-    if (status !== 'ready' || !catalog) return;
-    setItemName('');
-    setAmount('');
-    setNameError('');
-    setAmountError('');
-    setDialog(kind);
-    window.setTimeout(() => (kind === 'item' ? itemNameField : giftAmountField).current?.focus(), 0);
-  }
-
-  function closeDialog() {
-    const closed = dialog;
-    setDialog(null);
-    window.requestAnimationFrame(() => (closed === 'item' ? customItemTrigger : customGiftTrigger).current?.focus());
-  }
-
-  function submitCustom(event: React.FormEvent) {
-    event.preventDefault();
-    if (status !== 'ready' || !catalog) { closeDialog(); return; }
-    const normalizedName = itemName.trim();
-    const parsedAmount = parseCatalogAmount(amount);
-    const nextNameError = dialog === 'item' && (!normalizedName || normalizedName.length > 160) ? 'Enter an item name of up to 160 characters.' : '';
-    const nextAmountError = parsedAmount ? '' : 'Enter an amount from 0.01 to 1,000,000.00 using 12.50 or 12,50.';
-    setNameError(nextNameError);
-    setAmountError(nextAmountError);
-    if (nextNameError) {
-      window.requestAnimationFrame(() => itemNameField.current?.focus());
-      return;
-    }
-    if (nextAmountError) {
-      window.requestAnimationFrame(() => (dialog === 'item' ? itemAmountField : giftAmountField).current?.focus());
-      return;
-    }
-    const intent = createCustomIntent(dialog === 'item' ? 'custom-item' : 'custom-gift-amount', dialog === 'item' ? normalizedName : 'Custom gift amount', parsedAmount!);
-    const line = { intent, amount: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(parsedAmount)) };
-    setDraft(current => ({ ...current, line, provider: null }));
-    closeDialog();
-  }
-
-  function pickPerson(choice: SellPersonChoice) {
-    if (choice.kind === 'client') {
-      setDraft(current => ({ ...current, client: choice.person }));
-      setPeopleAnnouncement('Customer attached to the sale.');
-    } else {
-      setDraft(current => ({ ...current, provider: choice.person }));
-      setPeopleAnnouncement('Provider assigned.');
-    }
-    setPicker(null);
-  }
-
-  function removeCustomer() {
-    setDraft(current => ({ ...current, client: null }));
-    setPeopleAnnouncement('Customer removed.');
-    setPicker(null);
-  }
-
   const searchActive = query.search.length > 0;
   const currentType = query.type;
   const livePilot = !!shop && !demoMode;
@@ -477,23 +291,95 @@ export function SellCatalog({
   const noCategoryItems = status === 'ready' && Boolean(catalog) && results.length === 0 && !searchActive;
   const catalogReady = status === 'ready' && catalog !== null;
   const searchEnabled = catalog !== null && (status === 'ready' || status === 'loading');
-  const canShowCustomItem = !livePilot && catalogReady && !searchActive && currentType === 'Product';
-  const canShowCustomGift = !livePilot && catalogReady && !searchActive && currentType === 'GiftCard';
-  const canPick = peopleEnabled && status !== 'forbidden' && verification === 'ready';
-  const visibleDraft = status === 'forbidden' || verification === 'checking' ? emptySellDraft
-    : canPick ? draft : { ...draft, client: null, provider: null };
-  const intent = visibleDraft.line?.intent;
-  const ticketProps = {
-    draft: visibleDraft,
-    canPick,
-    onPick: setPicker,
-    onClear: () => { setDraft(emptySellDraft); setPeopleAnnouncement('Sale cleared.'); },
-    retry: verification === 'retry' ? () => { void verifyPeople(); } : null
-  };
+  const register = status !== 'forbidden' && sale.response?.outcome === 'accepted' ? sale.response.value : null;
+  const active = register?.active ?? null;
+  const count = saleUnits(active);
+  const parkedCount = register?.parked.length ?? 0;
+  const canAdd = !!register && !sale.locked;
+  const currentQuote = quote && register && quote.revision.version === register.version
+    ? { ...quote, revision: register } : null;
 
-  const customAction = canShowCustomItem ? { kind: 'item', title: 'Custom item', ref: customItemTrigger } as const
-    : canShowCustomGift ? { kind: 'gift', title: 'Custom gift amount', ref: customGiftTrigger } as const
-      : null;
+  const displayedTicket = { ticketId: active?.id ?? null };
+  const currentEditor = editor && matchesSaleTarget(register, editor.revision) ? editor : null;
+  const picker = currentEditor?.kind === 'person' ? currentEditor.picker : null;
+  const announceSale = sale.announce;
+  const focusTicket = useCallback(() => {
+    window.requestAnimationFrame(() => (compact ? ticketOpen ? drawerHeading : drawerTrigger : desktopHeading).current?.focus());
+  }, [compact, ticketOpen]);
+
+  useEffect(() => {
+    if (!register || !editor || currentEditor) return;
+    setEditor(open => open === editor ? null : open);
+    announceSale('Current Sale changed. Open the editor again to edit the latest ticket.');
+    focusTicket();
+  }, [announceSale, currentEditor, editor, focusTicket, register]);
+
+  function openEditor(target?: SalePickerTarget) {
+    if (!register) return;
+    const revision = { ...displayedTicket, version: register.version };
+    setEditor(target ? { kind: 'person', picker: target, revision } : { kind: 'custom-tip', revision });
+  }
+
+  function closeEditor(target: SaleEditor) {
+    setEditor(open => open === target ? null : open);
+  }
+
+  function command(command: SaleCommand) {
+    if (command.kind === 'Park' || command.kind === 'Clear') {
+      sale.submit(command, () => {
+        sale.announce(command.kind === 'Park' ? 'Sale parked.' : 'Sale cleared.');
+        focusTicket();
+      }, displayedTicket);
+    } else {
+      sale.submit(command);
+    }
+  }
+
+  function changePerson(target: Extract<SaleEditor, { kind: 'person' }>, choice: SellPersonChoice | null) {
+    const id = choice?.person.id ?? null;
+    const { picker } = target;
+    const command: SaleCommand = picker.kind === 'client' ? { kind: 'SetCustomer', customerId: id }
+      : picker.kind === 'staff' ? { kind: 'SetProvider', lineId: picker.lineId, staffId: id }
+        : { kind: 'SetTipRecipient', staffId: id };
+    sale.submit(command, () => {
+      closeEditor(target);
+      sale.announce(id ? 'Sale assignment saved.' : 'Sale assignment removed.');
+    }, target.revision);
+  }
+
+  function reviewSale() {
+    const submitted = sale.submit({ kind: 'ReviewTotals' }, (value, previous) => {
+      if (value.active) {
+        setQuote({ revision: value, previousTotal: previous.active?.total ?? value.active.total });
+        sale.announce(value.active.lines.some(line => !line.available) ? 'The sale contains unavailable items.'
+          : `Reviewed amount due ${saleMoney(value.active.total)}.`);
+      }
+      setReviewPending(false);
+    }, displayedTicket);
+    if (!submitted) return;
+    setReviewOpen(true);
+    setQuote(null);
+    setReviewPending(true);
+  }
+
+  function problemFeedback() {
+    if (!sale.problem) return null;
+    return <Alert severity="error" action={sale.problem.retry ?
+      <Button color="inherit" onClick={sale.retry} disabled={sale.checking}>Try again</Button> : undefined}>{sale.problem.message}</Alert>;
+  }
+
+  const beforeLoad = !sale.response ? <LoadingState label="Loading current sale" /> : null;
+  const blockedContent = register ? null : <Box sx={{ p: 2 }}>
+    {beforeLoad ?? (sale.response?.outcome === 'unconfigured' ? <ErrorState message="Ask a shop manager to set up a register for this location." />
+      : sale.response?.outcome === 'forbidden' || status === 'forbidden' ? <ErrorState message={peopleEnabled ? 'Current sale access changed.' : 'Current sale requires an authorized shop account.'}
+        actionLabel={peopleEnabled ? 'Reopen Sell' : undefined} actionHref={peopleEnabled ? '/dashboard' : undefined} />
+        : <Alert severity="error" action={<Button color="inherit" onClick={sale.retry}>Try again</Button>}>Couldn't load the current sale.</Alert>)}
+  </Box>;
+  const ticketProps = {
+    ticket: active, disabled: sale.locked, catalogMedia: catalogMedia.current, blockedContent,
+    onCommand: command, onPick: openEditor, onCustomTip: () => openEditor(), onReview: reviewSale,
+    feedback: problemFeedback() ?? (active?.pricingChanged && !reviewOpen ? <Alert severity="warning">Prices or taxes changed. Review the updated total.</Alert> : null)
+  };
 
   return <section className={styles.root} aria-label="Sell catalog">
     <div className={styles.catalog}>
@@ -505,16 +391,20 @@ export function SellCatalog({
           </div>
           <div className={styles.headActions}>
             <button type="button" disabled aria-label="Scan barcode, unavailable" title="Scan barcode is unavailable"><BarcodeIcon /></button>
-            <button type="button" disabled aria-label="Parked sales, unavailable" title="Parked sales are unavailable"><ParkedSaleIcon /></button>
+            <button ref={parkedTrigger} type="button" className={styles.parkedButton} disabled={!register}
+              aria-label={`Parked sales, ${parkedCount} on hold`} title="Parked sales" aria-haspopup="dialog" onClick={() => setParkedOpen(true)}>
+              <ParkedSaleIcon />{parkedCount > 0 ? <span>{parkedCount}</span> : null}
+            </button>
             <button type="button" disabled aria-label="Register, unavailable" title="Register is unavailable"><RegisterIcon /></button>
             <button
+              ref={drawerTrigger}
               type="button"
               className={styles.mobileTicketButton}
               disabled={status === 'forbidden'}
               onClick={() => setTicketOpen(true)}
-              aria-label={`Open current sale, ${intent ? '1 item' : 'no items'}`}
+              aria-label={`Open current sale, ${count} ${count === 1 ? 'item' : 'items'}`}
               aria-haspopup="dialog">
-              <ShoppingBagIcon />{intent ? <span>1</span> : null}
+              <ShoppingBagIcon />{count > 0 ? <span>{count}</span> : null}
             </button>
           </div>
         </div>
@@ -549,12 +439,13 @@ export function SellCatalog({
         </div>
       </div>
       <p className={styles.liveRegion} aria-live="polite">{announcement}</p>
-      <p className={styles.liveRegion} role="status">
-        {intent ? `${intent.name} selected for the current sale.` : ''}
-      </p>
-      <p className={styles.liveRegion} aria-live="polite">{peopleAnnouncement}</p>
+      <p className={styles.liveRegion} role="status">{sale.announcement}</p>
+    <p className={styles.liveRegion} role="status">
+      {register?.peopleDetached ? 'A previous customer or staff selection is no longer available.' : ''}
+    </p>
+    {sale.busy ? <span className={styles.liveRegion} role="status">Saving current sale…</span> : null}
 
-      <div className={styles.resultsRegion} aria-busy={status === 'loading' || undefined}>
+    <div className={styles.resultsRegion} aria-busy={status === 'loading' || undefined}>
       <div className={styles.resultHeader}>
         <h2 className={styles.liveRegion} ref={resultsHeading} tabIndex={-1}>{query.search ? `Catalog results for “${query.search}”` : 'Catalog results'}</h2>
         {status === 'loading' ? <CircularProgress size={18} aria-label="Loading catalog" /> : null}
@@ -564,16 +455,10 @@ export function SellCatalog({
       {status === 'forbidden' ? <ErrorState message="Catalog access changed or this tab is showing a previous shop." actionLabel="Reopen Sell" actionHref="/dashboard" /> : null}
       {status === 'retry' ? <Alert severity="error" action={<Button color="inherit" onClick={() => void load(query)}>Try again</Button>}>Couldn’t load the catalog. Check your connection and try again.</Alert> : null}
       {catalog && status !== 'forbidden' && status !== 'retry' ? <>
-        {noMatches ? <div className={styles.emptyWithAction}><EmptyState title={`No matches for “${query.search}”`} description={livePilot ? 'Try another product or service name.' : 'Try another name, service, package, or gift-card term.'} /><Button variant="outlined" onClick={clearSearch}>Clear search</Button></div> : null}
-        {noCategoryItems && !customAction ? <EmptyState title={`No ${labelForType(currentType)} yet`} description="There are no active items in this category." /> : null}
-        {!noMatches && (!noCategoryItems || customAction) ? <div className={view === 'grid' ? styles.grid : styles.list}>
-          {customAction ? (
-            <button type="button" className={`${styles.entry} ${styles.customEntry}`} ref={customAction.ref} onClick={() => openDialog(customAction.kind)}>
-              <span className={styles.thumbnail}><AddIcon /></span>
-              <span className={styles.entryName}>{customAction.title}</span>
-            </button>
-          ) : null}
-          {results.map(item => <CatalogEntry item={item} key={item.id} onSelect={chooseItem} status={status} view={view} showType={searchActive} />)}
+        {noMatches ? <div className={styles.emptyWithAction}><EmptyState title={`No matches for “${query.search}”`} description={livePilot ? 'Try another product or service name.' : 'Try another catalog item name.'} /><Button variant="outlined" onClick={clearSearch}>Clear search</Button></div> : null}
+        {noCategoryItems ? <EmptyState title={`No ${labelForType(currentType)} yet`} description="There are no active items in this category." /> : null}
+        {!noMatches && !noCategoryItems ? <div className={view === 'grid' ? styles.grid : styles.list}>
+          {results.map(item => <CatalogEntry item={item} key={item.id} onSelect={chooseItem} status={status} view={view} showType={searchActive} canAdd={canAdd} />)}
         </div> : null}
         {catalog.pagination.totalCount > catalog.pagination.pageSize ? <nav className={styles.pagination} aria-label="Catalog pages">
           <Button disabled={catalog.pagination.page <= 1 || status === 'loading'} onClick={() => { if (searchTimer.current !== null) window.clearTimeout(searchTimer.current); void load({ ...queryRef.current, page: Math.max(1, catalog.pagination.page - 1) }, true); }}>Previous</Button>
@@ -584,39 +469,51 @@ export function SellCatalog({
       </div>
     </div>
     <div className={styles.desktopTicket}>
-      <SaleTicket {...ticketProps} />
+      <CurrentSale {...ticketProps} headingRef={desktopHeading} />
     </div>
     <Drawer
       anchor="right"
-      open={compact && ticketOpen}
+      open={compact && ticketOpen && status !== 'forbidden'}
       onClose={() => setTicketOpen(false)}
-      slotProps={{ paper: { className: styles.mobileTicket, role: 'dialog', 'aria-label': 'Current sale' } }}>
-      <SaleTicket {...ticketProps} onClose={() => setTicketOpen(false)} />
+      slotProps={{
+        paper: { className: styles.mobileTicket, role: 'dialog', 'aria-label': 'Current Sale', 'aria-modal': true },
+        transition: { onEntered: () => drawerHeading.current?.focus() }
+      }}>
+      <CurrentSale {...ticketProps} headingRef={drawerHeading} onClose={() => setTicketOpen(false)} />
     </Drawer>
 
-    {picker && canPick ? <SellPersonPicker
-      kind={picker}
-      tenantId={tenantId}
-      workspaceScope={workspaceScope}
-      currentId={(picker === 'client' ? draft.client : draft.provider)?.id ?? null}
-      onPick={pickPerson}
-      onRemove={removeCustomer}
-      onClose={() => setPicker(null)}
-      onAccessLost={loseAccess}
+    {currentEditor?.kind === 'person' && picker ? <SellPersonPicker
+      kind={picker.kind} tenantId={tenantId} workspaceScope={workspaceScope}
+      currentId={(picker.kind === 'client' ? active?.customer?.id : picker.kind === 'tip' ? active?.tip.recipient?.id
+        : active?.lines.find(line => line.id === picker.lineId)?.provider?.id) ?? null}
+      onPick={choice => changePerson(currentEditor, choice)} onRemove={() => changePerson(currentEditor, null)}
+      onClose={() => closeEditor(currentEditor)}
+      onAccessLost={loseAccess} saving={sale.busy || sale.locked} feedback={problemFeedback()}
     /> : null}
-    <DialogFrame open={catalogReady && dialog === 'item'} title="Custom item" onClose={closeDialog} actions={<><Button onClick={closeDialog}>Cancel</Button><Button variant="contained" type="submit" form="custom-item-form">Add custom item</Button></>} stackActions>
-      <form id="custom-item-form" onSubmit={submitCustom} className={styles.dialogForm} noValidate>
-        <p>Use this only to prepare an item for the next sale. It does not create a catalog record or sale.</p>
-        <TextField inputRef={itemNameField} label="Item name" value={itemName} onChange={event => setItemName(event.target.value)} onBlur={() => setNameError(!itemName.trim() || itemName.trim().length > 160 ? 'Enter an item name of up to 160 characters.' : '')} error={Boolean(nameError)} helperText={nameError} required inputProps={{ maxLength: 160 }} />
-        <TextField inputRef={itemAmountField} label="Amount (BRL)" value={amount} onChange={event => setAmount(event.target.value)} onBlur={() => setAmountError(parseCatalogAmount(amount) ? '' : 'Enter an amount from 0.01 to 1,000,000.00 using 12.50 or 12,50.')} error={Boolean(amountError)} helperText={amountError} required inputMode="decimal" />
-      </form>
-    </DialogFrame>
-
-    <DialogFrame open={catalogReady && dialog === 'gift'} title="Custom gift amount" onClose={closeDialog} actions={<><Button onClick={closeDialog}>Cancel</Button><Button variant="contained" type="submit" form="custom-gift-form">Add gift amount</Button></>} stackActions>
-      <form id="custom-gift-form" onSubmit={submitCustom} className={styles.dialogForm} noValidate>
-        <p>Use this only to prepare a gift amount for the next sale. It does not issue a gift card or create a sale.</p>
-        <TextField inputRef={giftAmountField} label="Amount (BRL)" value={amount} onChange={event => setAmount(event.target.value)} onBlur={() => setAmountError(parseCatalogAmount(amount) ? '' : 'Enter an amount from 0.01 to 1,000,000.00 using 12.50 or 12,50.')} error={Boolean(amountError)} helperText={amountError} required inputMode="decimal" />
-      </form>
-    </DialogFrame>
+    {currentEditor?.kind === 'custom-tip' ? <SaleCustomTip
+      value={active?.tip.mode === 'amount' ? active.tip.value : null} pending={sale.busy} unavailable={sale.locked}
+      feedback={problemFeedback()} onClose={() => closeEditor(currentEditor)}
+      onApply={value => sale.submit({ kind: 'SetTip', tipMode: value ? 'amount' : 'none', tipValue: value },
+        () => closeEditor(currentEditor), currentEditor.revision)} /> : null}
+    {register && parkedOpen ? <ParkedSales tickets={register.parked} active={count > 0} busy={sale.busy || sale.locked}
+      feedback={problemFeedback()} onClose={() => setParkedOpen(false)}
+      onResume={ticket => sale.submit({ kind: 'Resume', parkedTicketId: ticket.id }, (_value, previous) => {
+        setParkedOpen(false);
+        if (compact) setTicketOpen(true);
+        else focusTicket();
+        sale.announce(`Resumed ticket #${ticket.ticketNumber}.${saleUnits(previous.active) ? ' The previous sale was parked.' : ''}`);
+      }, displayedTicket)}
+      onDiscard={ticket => sale.submit({ kind: 'Discard', parkedTicketId: ticket.id }, value => {
+        if (value.parked.length === 0) {
+          setParkedOpen(false);
+          window.requestAnimationFrame(() => parkedTrigger.current?.focus());
+        }
+        sale.announce(`Discarded ticket #${ticket.ticketNumber}.`);
+      })} /> : null}
+    {register && reviewOpen ? <SaleReview quote={currentQuote} pending={reviewPending && !sale.problem}
+      feedback={problemFeedback() ?? (quote && !currentQuote ? <Alert severity="warning" action={
+        <Button color="inherit" onClick={reviewSale} disabled={sale.locked}>Check again</Button>}>
+        This sale changed. Check the totals again.</Alert> : null)}
+      onClose={() => { setReviewOpen(false); setQuote(null); setReviewPending(false); }} /> : null}
   </section>;
 }
