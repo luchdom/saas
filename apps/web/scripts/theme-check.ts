@@ -66,3 +66,9 @@ const source = readFileSync(fileURLToPath(new URL('../theme.ts', import.meta.url
 for (const forbidden of ['Space Grotesk', '#14532d', '#f4efe4']) assert.equal(source.includes(forbidden), false);
 const provider = readFileSync(fileURLToPath(new URL('../components/theme-mode-provider.tsx', import.meta.url)), 'utf8');
 for (const required of ['useColorScheme', 'modeStorageKey={storageKey}', 'defaultMode={initialMode}']) assert.ok(provider.includes(required));
+// Hosted sign-in changes only the shared cookie, so the app must adopt it over its own stored mode
+// before writing the cookie again.
+assert.match(provider, /if \(savedMode && savedMode !== mode\) setMode\(savedMode\);/, 'adopt the theme saved by hosted sign-in');
+assert.match(provider, /if \(!reconciled\) return;\s*document\.cookie = `saas-color-mode=/, 'do not overwrite the shared cookie before reconciling');
+const rootLayout = readFileSync(fileURLToPath(new URL('../app/layout.tsx', import.meta.url)), 'utf8');
+assert.ok(rootLayout.includes('savedMode={savedMode}'), 'pass the saved cookie mode to the theme provider');

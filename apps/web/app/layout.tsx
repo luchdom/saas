@@ -21,13 +21,14 @@ export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const storedMode = (await cookies()).get('saas-color-mode')?.value;
-  const initialMode = storedMode === 'dark' ? 'dark' : 'light';
+  const savedMode = storedMode === 'dark' || storedMode === 'light' ? storedMode : undefined;
+  const initialMode = savedMode ?? 'light';
 
   return (
     <html lang="en" className={inter.variable} data-aura-color-mode={initialMode} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <AppRouterCacheProvider>
-          <ThemeModeProvider initialMode={initialMode}>
+          <ThemeModeProvider initialMode={initialMode} savedMode={savedMode}>
             <AnalyticsBoundary>
               {children}
             </AnalyticsBoundary>

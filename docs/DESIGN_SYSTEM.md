@@ -52,8 +52,9 @@ Label the product tour's mockups, pricing and customer stories as examples.
 The Sign in and Sign up actions open hosted Identity. Show expired-session
 and sign-in errors above the hero when the visitor returns to the landing.
 Hosted Identity opens in the theme saved in the web app's `saas-color-mode`
-cookie, and its theme toggle writes the same cookie. Cookies are shared by
-host, so this works while the web app and Identity share a host name.
+cookie, and its theme toggle writes the same cookie. The web app adopts that
+cookie over its own stored mode on the next load. Cookies are shared by host,
+so this works while the web app and Identity share a host name.
 
 [Landing source](../apps/web/app/page.tsx)
 
