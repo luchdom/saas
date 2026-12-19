@@ -10,14 +10,6 @@ in the [PRD](PRD.md#product-decisions), not here.
   landing page into pt-BR. The interface is in English today while the demo
   data and currency are Brazilian.
 
-## Security
-
-- [ ] **Update the ASP.NET Core Identity packages.** The build reports known
-  vulnerabilities in `Microsoft.Extensions.Identity.Core` 10.0.5 (high,
-  GHSA-fq9x-gv3c-8fxr) and `Microsoft.AspNetCore.Identity.EntityFrameworkCore`
-  10.0.5 (moderate, GHSA-47j5-f64q-w7xc). Move both to a patched release and
-  rerun the test suites.
-
 ## Done in the review
 
 - Current Sale keeps several lines and survives tab changes and searches
@@ -29,3 +21,5 @@ in the [PRD](PRD.md#product-decisions), not here.
 - The sign-in page lists the seeded demo users and fills in their credentials
   when `SAAS_DEMO_AUTOFILL=true`.
 - The sign-in page opens in the theme last chosen in the web app.
+- ASP.NET Core and EF Core packages moved to 10.0.16, which fixes the
+  Identity denial-of-service advisories that blocked the NuGet audit.
