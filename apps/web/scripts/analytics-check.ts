@@ -68,11 +68,12 @@ assert.equal(snapshotText.includes('blob:private'), false);
 assert.equal(snapshotText.includes('data:text'), false);
 assert.equal(snapshotText.includes('"name":"div"'), true);
 assert.equal(sanitizePostHogEvent({ uuid: 'test', event: 'journey_event', properties: {} }), null);
-assert.equal(isProtectedAnalyticsPath('/dashboard'), true);
-assert.equal(isProtectedAnalyticsPath('/dashboard/tasks'), true);
-assert.equal(isProtectedAnalyticsPath('/dashboard-old'), false);
-assert.equal(isProtectedAnalyticsPath('/dashboardfoo'), false);
-assert.equal(isProtectedAnalyticsPath('/_not-found'), false);
+for (const path of ['/sell', '/clients', '/staff', '/catalog', '/members', '/profile']) {
+  assert.equal(isProtectedAnalyticsPath(path), true, `${path} is a workspace page.`);
+}
+for (const path of ['/', '/clients-old', '/dashboard', '/dashboard/tasks', '/_not-found']) {
+  assert.equal(isProtectedAnalyticsPath(path), false, `${path} is outside the workspace pages.`);
+}
 
 const calls: Array<{ name: string; args: unknown[] }> = [];
 const sdk: AnalyticsSdk = {

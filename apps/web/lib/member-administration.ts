@@ -10,8 +10,8 @@ import {
   type MemberStatus
 } from './member-administration-contracts';
 import { activeMembershipById, type CurrentUserProfile, type ProfileTenantMembership } from './contracts';
-import { getBackendBaseUrl, getSessionLookup, type WebSession } from './session';
-import { resolveWorkspace } from './workspace';
+import { getBackendBaseUrl, type WebSession } from './session';
+import { getWorkspacePageSession, resolveWorkspace } from './workspace';
 
 const RESPONSE_LIMIT = 64 * 1024;
 const PAGE_SIZE = 25;
@@ -131,7 +131,7 @@ async function memberRequest(
 }
 
 export async function resolveMemberAdministration(): Promise<MemberAdministrationResolution> {
-  const lookup = await getSessionLookup();
+  const lookup = await getWorkspacePageSession();
   if (!lookup.session || lookup.stale) return { kind: 'missing' };
   if (lookup.session.mode === 'oidc' && lookup.session.assisted) return { kind: 'assisted' };
 

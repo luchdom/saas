@@ -7,10 +7,6 @@ body {
   margin: 0;
 }
 
-body:has([data-pos-shell]) [data-demo-banner] {
-  display: none;
-}
-
 [data-business-mark] {
   background: var(--aura-business-color, var(--aura-business-violet));
   color: var(--aura-on-strong);

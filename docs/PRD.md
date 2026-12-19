@@ -26,9 +26,10 @@ The shop handles fiscal documents through its existing process.
   The form shows the location's pricing mode. At a 10% rate, a product
   entered at R$100 appears in Sell at R$100 when tax is included and
   R$110 when tax is added. An invalid price has a field error.
-- **AC-14.** The public landing starts the hosted account flow. Both
-  Sign in links on Sign up open the login form. The opted-in loopback
-  demo fills the selected account's email and password.
+- **AC-14.** The public landing starts the hosted account flow. A signed-out
+  visit to `/sell` returns to the landing page. Both Sign in links on
+  Sign up open the login form. With demo autofill on, picking a seeded
+  profile fills its email and password on any host.
 
 Follow [shop setup](LOCAL-DEVELOPMENT.md#provision-the-first-pos-shop) and
 the [catalog design reference](DESIGN_SYSTEM.md#catalog-management).
@@ -68,6 +69,15 @@ Follow the [directory and picker design](DESIGN_SYSTEM.md#clients-and-staff).
   before proceeding. Remove any unavailable item to get a usable quote.
 
 Follow the [ticket design](DESIGN_SYSTEM.md#current-sale-and-parked-tickets).
+
+## Product decisions
+
+- The landing page describes the product's full goal, including features
+  outside the first release. Keep its claims.
+- The interface stays in English for now. A Brazilian Portuguese translation
+  is planned.
+- Unreleased workspace features stay visible and are marked as coming soon.
+- The demo keeps its business names and the catalog items' default icons.
 
 ## Remaining counter-sale work
 

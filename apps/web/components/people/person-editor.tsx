@@ -6,7 +6,7 @@ import {
   clientTags, PEOPLE_EMAIL_LIMIT, personColors, type ClientTag, type PeopleResult, type PersonColor, type PersonInput, type PersonKind, type PersonProfile
 } from '../../lib/people-contracts';
 import { CheckIcon } from '../pos-icons';
-import { DialogFrame } from '../ui/dialog-frame';
+import { DialogCancelButton, DialogFrame } from '../ui/dialog-frame';
 import { Field } from '../ui/field';
 import styles from './people.module.css';
 
@@ -84,46 +84,47 @@ export function PersonEditor({ kind, person, onClose, onConflict, onArchive, onS
 
   const close = () => { if (!pendingRef.current) onClose(); };
   return <DialogFrame open compact stackActions title={`${person ? 'Edit' : 'Add'} ${noun}`} initialFocusRef={nameInput}
+    subtitle={kind === 'client' ? 'Client profile' : 'Team member details'}
     closeLabel={`Close ${noun} editor`} onClose={close} closeDisabled={pending}
     actions={<>
-      {onArchive && !conflict ? <Button color="error" onClick={onArchive} disabled={pending} sx={{ mr: 'auto' }}>Archive</Button> : null}
-      <Button onClick={close} disabled={pending}>Cancel</Button>
+      {onArchive && !conflict ? <Button variant="outlined" color="inherit" onClick={onArchive} disabled={pending}>Archive</Button> : null}
+      <DialogCancelButton onClick={close} disabled={pending} />
       {conflict ? <Button variant="contained" onClick={onConflict}>Reload directory</Button> :
         <Button variant="contained" type="submit" form={formId} disabled={pending}>{pending ? 'Saving…' : person ? 'Save changes' : `Add ${noun}`}</Button>}
     </>}>
     <form ref={form} id={formId} className={styles.editor} onSubmit={submit} noValidate>
       {failure ? <Alert severity="error">{failure}</Alert> : null}
-      <Field id={`${formId}-name`} inputRef={nameInput} label="Full name" name="fullName" required
+      <Field stacked id={`${formId}-name`} inputRef={nameInput} label="Full name" name="fullName" required
         value={fullName} disabled={pending} onChange={e => setFullName(e.target.value)}
         slotProps={{ htmlInput: { maxLength: 160, autoComplete: 'off' } }} error={!!fields.fullName} helperText={fields.fullName}/>
-      {kind === 'staff' ? <Field id={`${formId}-title`} label="Role / title" name="title"
+      {kind === 'staff' ? <Field stacked id={`${formId}-title`} label="Role / title" name="title"
         value={title} disabled={pending} onChange={e => setTitle(e.target.value)}
         slotProps={{ htmlInput: { maxLength: 160 } }} error={!!fields.title} helperText={fields.title}/> : null}
       <div className={styles.fieldsRow}>
-        <Field id={`${formId}-email`} inputRef={emailInput} label="Email" name="email" type="email"
+        <Field stacked id={`${formId}-email`} inputRef={emailInput} label="Email" name="email" type="email"
           value={email} disabled={pending} onChange={e => setEmail(e.target.value)}
           slotProps={{ htmlInput: { maxLength: PEOPLE_EMAIL_LIMIT, autoComplete: 'off' } }} error={!!fields.email} helperText={fields.email}/>
-        <Field id={`${formId}-phone`} label="Phone" name="phone" type="tel"
+        <Field stacked id={`${formId}-phone`} label="Phone" name="phone" type="tel"
           value={phone} disabled={pending} onChange={e => setPhone(e.target.value)}
           slotProps={{ htmlInput: { maxLength: 64, autoComplete: 'off' } }} error={!!fields.phone} helperText={fields.phone}/>
       </div>
       {kind === 'client' ? <Stack spacing={0.75} role="group" aria-label="Membership tag">
-        <Typography component="span" className={styles.legend}>Membership tag</Typography>
+        <span className={styles.legend}>Membership tag</span>
         <div className={styles.choices}>
-          {clientTags.map(value => <ToggleButton key={value} value={value} name="tag" selected={tag === value} disabled={pending}
-            onClick={() => setTag(value)} sx={{ px: 1.5, py: 0.5 }}>{value}</ToggleButton>)}
+          {clientTags.map(value => <ToggleButton className={styles.tagChoice} key={value} value={value} name="tag" selected={tag === value} disabled={pending}
+            onClick={() => setTag(value)}>{value}</ToggleButton>)}
         </div>
         {fields.tag ? <Typography color="error">{fields.tag}</Typography> : null}
       </Stack> : null}
       <Stack spacing={0.75} role="group" aria-label="Avatar color">
-        <Typography component="span" className={styles.legend}>Avatar color</Typography>
+        <span className={styles.legend}>Avatar color</span>
         <Box className={styles.choices}>
           {(Object.entries(personColors) as [PersonColor, string][]).map(([color, label]) =>
-            <IconButton key={color} type="button" name="avatarColor" color="default" aria-label={label} title={label}
-              aria-pressed={avatarColor === color} disabled={pending} onClick={() => setColor(color)}
-              sx={{ '&:hover': { backgroundColor: color, filter: 'brightness(0.9)' } }}
-              style={{ backgroundColor: color, color: ['#16a34a', '#d97706', '#0891b2', '#db2777'].includes(color) ? '#111015' : '#fff' }}>
-              {avatarColor === color ? <CheckIcon/> : null}
+            <IconButton className={styles.swatch} key={color} type="button" name="avatarColor" aria-label={label} title={label}
+              aria-pressed={avatarColor === color} disabled={pending} disableRipple onClick={() => setColor(color)}>
+              <span aria-hidden="true" style={{ backgroundColor: color, color: ['#16a34a', '#d97706', '#0891b2', '#db2777'].includes(color) ? '#111015' : '#fff' }}>
+                {avatarColor === color ? <CheckIcon/> : null}
+              </span>
             </IconButton>)}
         </Box>
         {fields.avatarColor ? <Typography color="error">{fields.avatarColor}</Typography> : null}

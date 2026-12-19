@@ -1,0 +1,111 @@
+.backdrop:global(.MuiBackdrop-root) {
+  background: rgba(10, 14, 22, .55);
+  backdrop-filter: blur(4px);
+}
+
+.paper:global(.MuiDialog-paper) {
+  border-radius: var(--aura-radius-large);
+  background: var(--aura-surface);
+  box-shadow: var(--aura-shadow-large);
+}
+
+.header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--aura-border);
+}
+
+.title:global(.MuiDialogTitle-root) {
+  padding: 0;
+  font-size: 18px;
+  font-weight: 780;
+  line-height: 1.25;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  color: var(--aura-text-3);
+  font-size: 13px;
+}
+
+.close:global(.MuiIconButton-root) {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--aura-text-3);
+}
+
+.close:global(.MuiIconButton-root):hover {
+  background: var(--aura-surface-3);
+  color: var(--aura-text);
+}
+
+.close svg {
+  width: 24px;
+  height: 24px;
+}
+
+.body:global(.MuiDialogContent-root) {
+  min-height: 0;
+  padding: 22px 24px;
+}
+
+.footer:global(.MuiDialogActions-root) {
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--aura-border);
+  background: var(--aura-surface-2);
+}
+
+.footer :global(.MuiButton-root) {
+  min-height: 52px;
+}
+
+.footer :global(.MuiButton-contained),
+.footer .cancel {
+  flex: 1 1 0;
+}
+
+.cancel:global(.MuiButton-root):not(:disabled) {
+  border-color: var(--aura-border);
+  background: var(--aura-surface);
+  color: var(--aura-text-2);
+}
+
+.cancel:global(.MuiButton-root):hover {
+  border-color: var(--aura-border-strong);
+  color: var(--aura-text);
+}
+
+@media (max-width: 480px) {
+  .header,
+  .body:global(.MuiDialogContent-root),
+  .footer:global(.MuiDialogActions-root) {
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  .footer[data-stack-order] {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .footer[data-stack-order='reverse'] {
+    flex-direction: column-reverse;
+  }
+
+  .footer[data-stack-order] :global(.MuiButton-root) {
+    width: 100%;
+    flex: 0 0 auto;
+    margin: 0;
+  }
+}

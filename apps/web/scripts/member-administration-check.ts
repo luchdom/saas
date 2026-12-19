@@ -3,13 +3,14 @@ import { readFileSync } from 'node:fs';
 import { parseMemberAdministrationPage, validateMembershipMutationResponse } from '../lib/member-administration-contracts.ts';
 
 const server = readFileSync('./lib/member-administration.ts', 'utf8');
-const actions = readFileSync('./app/dashboard/members/actions.ts', 'utf8');
-const page = readFileSync('./app/dashboard/members/page.tsx', 'utf8');
-const client = readFileSync('./app/dashboard/members/member-administration-client.tsx', 'utf8');
-const styles = readFileSync('./app/dashboard/members/members.module.css', 'utf8');
+const actions = readFileSync('./app/(workspace)/members/actions.ts', 'utf8');
+const page = readFileSync('./app/(workspace)/members/page.tsx', 'utf8');
+const client = readFileSync('./app/(workspace)/members/member-administration-client.tsx', 'utf8');
+const styles = readFileSync('./app/(workspace)/members/members.module.css', 'utf8');
 const shell = readFileSync('./components/app-shell.tsx', 'utf8');
 const shellStyles = readFileSync('./components/app-shell.module.css', 'utf8');
 const dialog = readFileSync('./components/ui/dialog-frame.tsx', 'utf8');
+const dialogStyles = readFileSync('./components/ui/dialog-frame.module.css', 'utf8');
 
 const ok = (value: unknown, message: string) => { if (!value) throw new Error(message); };
 const membershipId = '4f6ec8df-c4f4-4577-9fb5-4cbbfcb03202';
@@ -67,7 +68,7 @@ for (const rule of [
 ok(!actions.includes('claimedRole') && !server.includes('claimedRole'), 'A client-claimed tenant role became mutation authority.');
 
 ok(page.indexOf("resolution.kind === 'assisted'") < page.indexOf('loadMemberAdministrationPage('), 'Assisted access can start a roster fetch.');
-ok(page.includes("redirect('/api/workspace/reconcile?returnTo=/dashboard/members')"), 'Stale workspace reconciliation does not preserve the members route.');
+ok(page.includes("redirect('/api/workspace/reconcile?returnTo=/members')"), 'Stale workspace reconciliation does not preserve the members route.');
 ok(!client.includes('tenantId') && !client.includes('userId') && !client.includes('platformRole'), 'Client member surface consumes a raw authority identifier or platform role.');
 for (const rule of [
   'Esta conta não pode ser adicionada a este negócio.',
@@ -85,14 +86,14 @@ for (const rule of [
 for (const rule of [
   "const showMemberAdministrationEntry = !assisted && platformRole === 'User'",
   "currentMembership?.role === 'Owner' || currentMembership?.role === 'Admin'",
-  'href="/dashboard/members"',
+  'href="/members"',
   'Membros',
   'href="/support/assisted-access"'
 ]) ok(shell.includes(rule), `Contextual Members navigation contract is missing: ${rule}`);
-ok(shell.indexOf('href="/dashboard/members"') < shell.indexOf('href="/support/assisted-access"'), 'Members must precede Assisted access in contextual actions.');
+ok(shell.indexOf('href="/members"') < shell.indexOf('href="/support/assisted-access"'), 'Members must precede Assisted access in contextual actions.');
 ok(!shell.includes("{ label: 'Members'"), 'Account membership administration replaced a POS destination.');
 for (const rule of [
-  "{ label: 'Staff', href: '/dashboard/staff'",
+  "{ label: 'Staff', href: '/staff'",
   'const canOpenStaff = peopleNavigation && showMemberAdministrationEntry',
   "if (destination.label === 'Staff' && !canOpenStaff) return null"
 ]) ok(shell.includes(rule), `Staff directory navigation contract is missing: ${rule}`);
@@ -111,6 +112,7 @@ for (const rule of [
   'var(--aura-danger)'
 ]) ok(styles.includes(rule), `Responsive/Aura member styling is missing: ${rule}`);
 ok(!/#(?:[0-9a-f]{3}|[0-9a-f]{6})\b/i.test(styles), 'Member styles introduced a raw color literal.');
-ok(dialog.includes("closeLabel = 'Close dialog'") && dialog.includes("narrowActionOrder === 'source' ? 'column'"), 'Shared dialog lacks localized close text or source-order narrow actions.');
+ok(dialog.includes("closeLabel = 'Close dialog'") && dialog.includes('data-stack-order={stackActions ? narrowActionOrder') &&
+  dialogStyles.includes('.footer[data-stack-order]') && dialogStyles.includes('flex-direction: column;'), 'Shared dialog lacks localized close text or source-order narrow actions.');
 
 console.log('Tenant member administration structural checks passed.');

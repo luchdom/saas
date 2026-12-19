@@ -199,8 +199,10 @@ export function createAnalyticsClient(sdk: AnalyticsSdk, config: AnalyticsConfig
   };
 }
 
+const workspaceAnalyticsPaths = new Set(['/sell', '/clients', '/staff', '/catalog', '/members', '/profile']);
+
 export function isProtectedAnalyticsPath(pathname: string) {
-  return pathname === '/dashboard' || pathname.startsWith('/dashboard/');
+  return workspaceAnalyticsPaths.has(pathname);
 }
 
 let browserClientPromise: Promise<ReturnType<typeof createAnalyticsClient> | null> | undefined;

@@ -1,17 +1,9 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  IconButton,
-  MenuItem
-} from '@mui/material';
-import { CloseIcon, LogoutIcon } from './pos-icons';
+import { Button, MenuItem } from '@mui/material';
+import { LogoutIcon } from './pos-icons';
+import { DialogCancelButton, DialogFrame } from './ui/dialog-frame';
 import styles from './sign-out-confirmation.module.css';
 
 export function SignOutConfirmationDialog({
@@ -21,41 +13,23 @@ export function SignOutConfirmationDialog({
   open: boolean;
   onClose: () => void;
 }>) {
-  const titleId = useId();
   const descriptionId = useId();
 
   return (
-    <Dialog
-      aria-describedby={descriptionId}
-      aria-labelledby={titleId}
-      maxWidth={false}
+    <DialogFrame
+      compact
+      stackActions
+      title="Sign out?"
+      describedBy={descriptionId}
+      closeLabel="Close sign out confirmation"
       onClose={onClose}
       open={open}
-      slotProps={{
-        backdrop: { className: styles.backdrop },
-        paper: { className: styles.modal }
-      }}
-      transitionDuration={{ enter: 180, exit: 150 }}>
-      <div className={styles.header}>
-        <DialogTitle className={styles.title} id={titleId}>Sign out?</DialogTitle>
-        <IconButton
-          aria-label="Close sign out confirmation"
-          className={styles.closeButton}
-          disableRipple
-          onClick={onClose}>
-          <CloseIcon aria-hidden="true" />
-        </IconButton>
-      </div>
-      <DialogContent className={styles.body}>
-        <DialogContentText className={styles.bodyText} id={descriptionId}>
-          You&apos;ll need to sign in again to get back to the register.
-        </DialogContentText>
-      </DialogContent>
-      <DialogActions className={styles.footer}>
-        <Button className={`${styles.actionButton} ${styles.cancelButton}`} disableRipple onClick={onClose}>Cancel</Button>
-        <Button className={`${styles.actionButton} ${styles.confirmButton}`} component="a" disableRipple href="/auth/logout">Sign out</Button>
-      </DialogActions>
-    </Dialog>
+      actions={<>
+        <DialogCancelButton onClick={onClose} />
+        <Button className={styles.confirmButton} color="error" variant="contained" href="/auth/logout">Sign out</Button>
+      </>}>
+      <p className={styles.bodyText} id={descriptionId}>You&apos;ll need to sign in again to get back to the register.</p>
+    </DialogFrame>
   );
 }
 

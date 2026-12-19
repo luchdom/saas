@@ -144,7 +144,7 @@ else
 }
 @if (Model.DemoAutofillPassword is { } credential)
 {
-    <script data-local-demo-autofill data-credential="@credential" data-fill-on-load="@(Model.PrefilledDemoEmail ? "true" : "false")">
+    <script data-demo-autofill data-credential="@credential" data-fill-on-load="@(Model.PrefilledDemoEmail ? "true" : "false")">
         (() => {
             const script = document.currentScript;
             const credential = script.dataset.credential;

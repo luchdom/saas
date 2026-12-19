@@ -1,0 +1,99 @@
+.region {
+  position: fixed;
+  z-index: 1500;
+  left: 50%;
+  bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(480px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 4px 4px 4px 16px;
+  border-radius: 12px;
+  background: var(--aura-text);
+  color: var(--aura-bg);
+  box-shadow: var(--aura-shadow-large);
+  font-size: 0.84375rem;
+  font-weight: 650;
+  line-height: 1.4;
+  pointer-events: auto;
+  animation: toast-in 0.25s ease;
+}
+
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.toast[data-severity='success'] .icon {
+  color: color-mix(in srgb, var(--aura-success) 70%, var(--aura-bg));
+}
+
+.toast[data-severity='info'] .icon {
+  color: color-mix(in srgb, var(--aura-brand) 60%, var(--aura-bg));
+}
+
+.toast[data-severity='warning'] .icon {
+  color: color-mix(in srgb, var(--aura-warning) 75%, var(--aura-bg));
+}
+
+.toast[data-severity='error'] .icon {
+  color: color-mix(in srgb, var(--aura-danger) 70%, var(--aura-bg));
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  opacity: 0.72;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: color-mix(in srgb, var(--aura-bg) 14%, transparent);
+  opacity: 1;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--aura-bg);
+  outline-offset: -2px;
+  opacity: 1;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

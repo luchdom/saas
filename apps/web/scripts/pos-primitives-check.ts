@@ -27,8 +27,8 @@ for (const name of ["SellIcon", "ScheduleIcon", "ClientsIcon", "StaffIcon", "Cat
 }
 
 const action = createElement("button", { "aria-label": "Disabled action", onClick: () => { throw new Error("inert action activated"); } }, "Act");
-const rail = render(createElement(pos.PosRailDestination, { label: "Sell", icon: createElement(icons.SellIcon), href: "/dashboard", current: true }));
-has(rail, 'href="/dashboard"', "PosRailDestination"); has(rail, 'aria-current="page"', "PosRailDestination");
+const rail = render(createElement(pos.PosRailDestination, { label: "Sell", icon: createElement(icons.SellIcon), href: "/sell", current: true }));
+has(rail, 'href="/sell"', "PosRailDestination"); has(rail, 'aria-current="page"', "PosRailDestination");
 const railUnavailable = render(createElement(pos.PosRailDestination, { label: "Catalog", icon: createElement(icons.CatalogIcon), availability: "coming-soon", mobile: true }));
 has(railUnavailable, 'disabled=""', "PosRailDestination unavailable"); has(railUnavailable, "Coming soon", "PosRailDestination unavailable");
 has(render(createElement(pos.PosBadge, { tone: "success", children: "Ready" })), "Ready", "PosBadge");

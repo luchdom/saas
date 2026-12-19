@@ -8,6 +8,7 @@ import { SaleCustomTip } from '../../components/sale-custom-tip';
 import { SaleReview } from '../../components/sale-review';
 import { PersonPickerRow } from '../../components/people/person-picker-row';
 import { DialogFrame } from '../../components/ui/dialog-frame';
+import type { CatalogItem } from '../../lib/catalog-contracts';
 import type { ClientChoice, StaffChoice } from '../../lib/people-contracts';
 import type { ParkedSale, SaleLine, SaleTicket } from '../../lib/sale-draft-contracts';
 
@@ -20,6 +21,17 @@ const service: SaleLine = {
   unitPrice: 11, subtotal: 10, tax: 1, total: 11, available: true,
   provider: { id: 'alex', fullName: 'Alex Santos', title: 'Service provider', avatarColor: '#7c3aed' }
 };
+/** Fictional catalog facts for the ticket rows; the notebook shows the low-stock warning. */
+const catalogMedia: ReadonlyMap<string, CatalogItem> = new Map([
+  ['notebook', {
+    id: 'notebook', type: 'Product', name: 'Botanical notebook', description: null, displayAmount: 22, currency: 'BRL',
+    imageUrl: null, metadata: 'Low stock', isAvailable: true
+  }],
+  ['wrapping', {
+    id: 'wrapping', type: 'Service', name: 'Gift wrapping', description: null, displayAmount: 11, currency: 'BRL',
+    imageUrl: null, metadata: '15 min', isAvailable: true
+  }]
+]);
 const customerExample: ClientChoice = {
   id: 'marina', fullName: 'Marina Souza', tag: 'New', avatarColor: '#db2777', email: 'client@example.test'
 };
@@ -56,7 +68,7 @@ export function SaleExamples() {
       <Button variant="outlined" onClick={() => setDialog('parked')}>Parked sales</Button>
     </Stack>
     <Box sx={{ width: 'min(100%, 420px)', height: 675, border: 1, borderColor: 'divider' }}>
-      <CurrentSale ticket={ticket} onPick={setPicker} onCustomTip={() => setDialog('tip')} onReview={() => setDialog('review')}
+      <CurrentSale ticket={ticket} catalogMedia={catalogMedia} onPick={setPicker} onCustomTip={() => setDialog('tip')} onReview={() => setDialog('review')}
         onCommand={command => {
           if (command.kind === 'SetTip') setTip({ mode: command.tipMode, value: command.tipValue });
           if (command.kind === 'RemoveLine') setLines(lines.filter(line => line.id !== command.lineId));

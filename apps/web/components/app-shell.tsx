@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Button, Drawer, Menu, MenuItem } from '@mui/material';
+import { Button, Drawer } from '@mui/material';
 import { usePathname, useRouter } from 'next/navigation';
+import { AccountMenu } from './account-menu';
 import {
   BellIcon,
   CatalogIcon,
@@ -11,7 +12,6 @@ import {
   ClientsIcon,
   CloseIcon,
   MenuIcon,
-  ProfileIcon,
   ReportsIcon,
   ScheduleIcon,
   SellIcon,
@@ -19,13 +19,15 @@ import {
   type PosIconProps
 } from './pos-icons';
 import { PosRailDestination } from './pos-primitives';
-import { SignOutConfirmationDialog, SignOutMenuItem } from './sign-out-confirmation';
+import { SignOutConfirmationDialog } from './sign-out-confirmation';
 import { TenantSwitcher } from './tenant-switcher';
 import { ThemeModeToggle } from './theme-mode-toggle';
-import { LoadingState } from './ui/loading-state';
+import { ErrorState } from './ui/error-state';
+import { WorkspaceContent, WorkspacePending, type WorkspaceContentProps } from './workspace-content';
 import { exitAssistedAccessAction, loadAssistedAccessPresentationAction, type WorkspaceActionState } from '../app/workspace-actions';
 import { activeMembershipById, type PlatformRole, type ProfileTenantMembership } from '../lib/contracts';
 import { personInitials } from '../lib/identity-presentation';
+import { peopleRoutes } from '../lib/people-contracts';
 import styles from './app-shell.module.css';
 
 export type AssistedAccessPresentation = null | { kind: 'transient' | 'terminal' } | { kind: 'active'; actorId: string; actorName: string; actorRole: 'Support' | 'Admin'; effectiveName: string; tenantRole: string; tenantName: string; expiresAt: number };
@@ -33,11 +35,22 @@ const AssistedAccessContext = createContext<AssistedAccessPresentation>(null);
 export function AssistedAccessProvider({ children, value }: Readonly<{ children: React.ReactNode; value: AssistedAccessPresentation }>) { return <AssistedAccessContext.Provider value={value}>{children}</AssistedAccessContext.Provider>; }
 export function useAssistedAccessPresentation() { return useContext(AssistedAccessContext); }
 
+export function AssistedAccessUnavailable() {
+  const router = useRouter();
+  return (
+    <ErrorState
+      message="The assisted session could not be verified safely. Try again or exit assisted access."
+      actionLabel="Try again"
+      onAction={() => router.refresh()}
+    />
+  );
+}
+
 const destinations = [
-  { label: 'Sell', href: '/dashboard', icon: SellIcon, availability: 'available' },
+  { label: 'Sell', href: '/sell', icon: SellIcon, availability: 'available' },
   { label: 'Schedule', href: undefined, icon: ScheduleIcon, availability: 'coming-soon' },
-  { label: 'Clients', href: '/dashboard/clients', icon: ClientsIcon, availability: 'available' },
-  { label: 'Staff', href: '/dashboard/staff', icon: StaffIcon, availability: 'available' },
+  { label: 'Clients', href: peopleRoutes.client, icon: ClientsIcon, availability: 'available' },
+  { label: 'Staff', href: '/staff', icon: StaffIcon, availability: 'available' },
   { label: 'Catalog', href: undefined, icon: CatalogIcon, availability: 'coming-soon' },
   { label: 'Reports', href: undefined, icon: ReportsIcon, availability: 'coming-soon' }
 ] as const satisfies ReadonlyArray<{
@@ -47,18 +60,18 @@ const destinations = [
   availability: 'available' | 'coming-soon';
 }>;
 
-interface AppShellProps {
+export interface AppShellChrome {
   accountName?: string;
-  children: React.ReactNode;
-  heading: string;
-  subheading?: string;
-  layout?: 'page' | 'sell' | 'catalog' | 'directory';
   contextLabel?: string;
   platformRole?: PlatformRole;
   workspace?: { memberships: ProfileTenantMembership[]; tenantId: string; tenantName: string };
-  updateWorkspaceAction?: (state: WorkspaceActionState, formData: FormData) => Promise<WorkspaceActionState>;
   workspaceNavigation?: boolean;
   peopleNavigation?: boolean;
+}
+
+interface AppShellProps extends AppShellChrome, WorkspaceContentProps {
+  contentOutlet?: boolean;
+  updateWorkspaceAction?: (state: WorkspaceActionState, formData: FormData) => Promise<WorkspaceActionState>;
 }
 
 function DestinationList({
@@ -76,7 +89,7 @@ function DestinationList({
         if (destination.label === 'Catalog' && !canOpenCatalog) return null;
         if (destination.label === 'Clients' && !canOpenClients) return null;
         if (destination.label === 'Staff' && !canOpenStaff) return null;
-        const href = destination.label === 'Catalog' ? '/dashboard/catalog' : destination.href;
+        const href = destination.label === 'Catalog' ? '/catalog' : destination.href;
         return (
           <PosRailDestination
             {...destination}
@@ -135,11 +148,13 @@ export function AppShell({
   workspace,
   updateWorkspaceAction,
   workspaceNavigation = false,
-  peopleNavigation = false
+  peopleNavigation = false,
+  contentOutlet = false
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const contextAssisted = useAssistedAccessPresentation(); const [assisted, setAssisted] = useState(contextAssisted);
+  const [expiredAssistance, setExpiredAssistance] = useState<AssistedAccessPresentation>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null);
   const [signOutOpen, setSignOutOpen] = useState(false);
@@ -157,8 +172,54 @@ export function AppShell({
   const canOpenClients = peopleNavigation && !assisted && platformRole === 'User' &&
     (showMemberAdministrationEntry || currentMembership?.role === 'Member');
   const canOpenStaff = peopleNavigation && showMemberAdministrationEntry;
-  useEffect(() => { setAssisted(contextAssisted); if (contextAssisted?.kind === 'terminal') { router.replace('/auth/assisted-recover'); return; } if (contextAssisted?.kind === 'transient') void loadAssistedAccessPresentationAction().then(result => { if (result.outcome === 'accepted') setAssisted({ kind: 'active', actorId: result.actorId, actorName: result.actorName, actorRole: result.actorRole, effectiveName: result.effectiveName, tenantRole: result.tenantRole, tenantName: result.tenantName, expiresAt: result.expiresAt }); else if (result.outcome === 'recovered') router.replace('/auth/assisted-recover'); }); }, [contextAssisted, router]);
-  useEffect(() => { if (assisted?.kind !== 'active') return; const delay = Math.max(1_000, Math.min(60_000, assisted.expiresAt * 1000 - Date.now() + 250)); const timer = window.setTimeout(() => { void loadAssistedAccessPresentationAction().then(result => { if (result.outcome === 'accepted') setAssisted({ kind: 'active', actorId: result.actorId, actorName: result.actorName, actorRole: result.actorRole, effectiveName: result.effectiveName, tenantRole: result.tenantRole, tenantName: result.tenantName, expiresAt: result.expiresAt }); else if (result.outcome === 'recovered') router.replace('/support/assisted-access?assisted=recovered'); else setAssisted({ kind: 'transient' }); }); }, delay); return () => window.clearTimeout(timer); }, [assisted, router]);
+  const hideAssistedContent = contentOutlet && assisted && (assisted.kind !== 'active' || expiredAssistance === assisted);
+
+  useEffect(() => {
+    setAssisted(contextAssisted);
+    if (contextAssisted?.kind === 'terminal') {
+      router.replace('/auth/assisted-recover');
+      return;
+    }
+    if (contextAssisted?.kind !== 'transient') return;
+
+    let current = true;
+    void loadAssistedAccessPresentationAction().then(result => {
+      if (!current) return;
+      if (result.outcome === 'accepted' && result.expiresAt * 1000 > Date.now()) {
+        setAssisted({ ...result, kind: 'active' });
+      }
+      if (result.outcome === 'recovered') router.replace('/auth/assisted-recover');
+    }, () => {});
+    return () => { current = false; };
+  }, [contextAssisted, router]);
+
+  useEffect(() => {
+    if (assisted?.kind !== 'active') return;
+
+    let current = true;
+    const untilExpiry = assisted.expiresAt * 1000 - Date.now();
+    const expiry = window.setTimeout(() => setExpiredAssistance(assisted), Math.max(0, untilExpiry));
+    const recheck = window.setTimeout(() => {
+      void loadAssistedAccessPresentationAction().then(result => {
+        if (!current) return;
+        if (result.outcome === 'accepted' && result.expiresAt * 1000 > Date.now()) {
+          setAssisted({ ...result, kind: 'active' });
+        } else if (result.outcome === 'recovered') {
+          setAssisted({ kind: 'terminal' });
+          router.replace('/support/assisted-access?assisted=recovered');
+        } else {
+          setAssisted({ kind: 'transient' });
+        }
+      }, () => {
+        if (current) setAssisted({ kind: 'transient' });
+      });
+    }, Math.max(1_000, Math.min(60_000, untilExpiry + 250)));
+    return () => {
+      current = false;
+      window.clearTimeout(expiry);
+      window.clearTimeout(recheck);
+    };
+  }, [assisted, router]);
 
   const closeSignOutConfirmation = () => {
     setSignOutOpen(false);
@@ -180,7 +241,7 @@ export function AppShell({
       data-navigation={showNavigation ? 'true' : 'false'}
       data-pos-shell
       data-testid="pos-shell">
-      {assisted ? <AssistedAccessBanner value={assisted} /> : null}
+      {assisted ? <AssistedAccessBanner value={expiredAssistance === assisted ? { kind: 'transient' } : assisted} /> : null}
 
       {showNavigation ? (
         <nav className={styles.rail} aria-label="POS workspace" data-testid="desktop-navigation-rail">
@@ -215,10 +276,10 @@ export function AppShell({
           <div className={styles.topbarEnd}>
             {showMemberAdministrationEntry ? (
               <Button
-                aria-current={pathname === '/dashboard/members' ? 'page' : undefined}
+                aria-current={pathname === '/members' ? 'page' : undefined}
                 className={styles.operatorAction}
                 component={Link}
-                href="/dashboard/members"
+                href="/members"
                 variant="outlined">
                 Membros
               </Button>
@@ -258,39 +319,16 @@ export function AppShell({
               {assisted?.kind === 'active' ? <span className={styles.accountName} title={resolvedAccountName}>{resolvedAccountName}</span> : <span className={styles.accountName} title={accountName}>{accountName}</span>}
               <ChevronDownIcon className={styles.chevron} aria-hidden="true" />
             </button>
-            <Menu
-              id="account-menu"
-              anchorEl={accountAnchor}
-              anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-              transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-              open={Boolean(accountAnchor)}
+            <AccountMenu
+              anchor={accountAnchor}
+              accountName={resolvedAccountName}
+              accountRole={accountRole}
               onClose={() => setAccountAnchor(null)}
-              PaperProps={{ className: `${styles.dropdownPaper} ${styles.accountMenuPaper}` }}
-              MenuListProps={{ className: styles.dropdownList, 'aria-label': 'Account options' }}>
-              <li className={styles.accountMenuHeader} role="presentation">
-                <span className={styles.menuAvatar} aria-hidden="true">{accountMark}</span>
-                <span className={styles.accountMenuInfo}>
-                  <span className={styles.accountMenuName} title={resolvedAccountName}>{resolvedAccountName}</span>
-                  <span className={styles.accountMenuRole}>{accountRole}</span>
-                </span>
-              </li>
-              <MenuItem
-                className={styles.accountMenuItem}
-                component={Link}
-                href="/dashboard/profile"
-                onClick={() => setAccountAnchor(null)}>
-                <ProfileIcon aria-hidden="true" />
-                Profile
-              </MenuItem>
-              <SignOutMenuItem
-                className={styles.accountMenuItem}
-                dangerClassName={styles.accountMenuDanger}
-                onRequestConfirmation={() => {
-                  setAccountAnchor(null);
-                  setSignOutOpen(true);
-                }}
-              />
-            </Menu>
+              onSignOut={() => {
+                setAccountAnchor(null);
+                setSignOutOpen(true);
+              }}
+            />
             <SignOutConfirmationDialog
               onClose={closeSignOutConfirmation}
               open={signOutOpen}
@@ -298,22 +336,23 @@ export function AppShell({
           </div>
         </header>
 
-        <section className={styles.workspace} aria-busy={maskContent || undefined}>
-          <div className={styles.page}>
-            {layout === 'page' ? (
-              <div className={styles.pageHead}>
-                <h1>{heading}</h1>
-                {subheading ? <div className={styles.pageSubheading}>{subheading}</div> : null}
-              </div>
-            ) : null}
-            <main className={layout === 'page' ? styles.pageBody : styles.sellBody}>
-              <div className={layout === 'page' ? styles.contentStack : styles.sellContent}>
-                {feedback ? <div className={styles.feedback}>{feedback}</div> : null}
-                {maskContent ? <LoadingState label="Loading the selected business…" /> : children}
-              </div>
-            </main>
-          </div>
-        </section>
+        <main className={styles.workspace}>
+          {hideAssistedContent ? (
+            <WorkspaceContent heading="Assisted access">
+              <AssistedAccessUnavailable />
+            </WorkspaceContent>
+          ) : contentOutlet || maskContent ? (
+            <>
+              {feedback}
+              {maskContent ? <WorkspacePending label="Loading the selected business…" /> : children}
+            </>
+          ) : (
+            <WorkspaceContent heading={heading} subheading={subheading} layout={layout}>
+              {feedback}
+              {children}
+            </WorkspaceContent>
+          )}
+        </main>
       </div>
 
       {showNavigation ? (
@@ -337,10 +376,10 @@ export function AppShell({
               <div className={styles.drawerOperatorAction}>
                 {showMemberAdministrationEntry ? (
                   <Button
-                    aria-current={pathname === '/dashboard/members' ? 'page' : undefined}
+                    aria-current={pathname === '/members' ? 'page' : undefined}
                     className={styles.drawerOperatorActionButton}
                     component={Link}
-                    href="/dashboard/members"
+                    href="/members"
                     onClick={() => setMobileOpen(false)}
                     variant="outlined">
                     Membros

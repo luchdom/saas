@@ -80,8 +80,9 @@ regular local stack first so both stacks do not try to use the same ports.
 2. Generate a new database password and session secret for the demo.
 3. Set `SAAS_DEMO_MODE=true` and supply a distinct `SAAS_DEMO_PASSWORD` with at
    least 12 characters, including uppercase, lowercase, a digit, and a symbol.
-4. For a disposable loopback demo, set `SAAS_LOCAL_DEMO_AUTOFILL=true` to fill
-   both sign-in fields. This sends the demo password to the local browser.
+4. Set `SAAS_DEMO_AUTOFILL=true` so that picking a demo profile fills both
+   sign-in fields. Every visitor to the sign-in page receives the demo
+   password, so use a disposable one.
    Use the default setting when the operator provides the password separately.
 5. Start the demo with the command below. Choose a demo profile and sign in.
 
@@ -90,10 +91,19 @@ docker compose -p saas-pos-demo --env-file .env.demo --profile fullstack up --bu
 ```
 
 Choose **Demo User** and open **Example Retail** to use the São Paulo
-register. Two coffee products and a service are ready to sell. The
-demo register uses tax-inclusive prices. The sample Owner can
+register. Nine products, including salon retail items, and a service are
+ready to sell. The demo register uses tax-inclusive prices. The sample Owner can
 manage the catalog and staff. Keep the sample database isolated from real
 tenants and share the password only with intended users.
+
+To manage staff in the demo, sign in as **Demo User**, use the business
+menu to switch to **SaaS Starter Demo**, and choose **Staff** in the
+workspace navigation. Staff is available to a shop Owner or Admin at
+`/staff`. Demo User has the Member role in Example Retail.
+
+A shop Owner can change a person's role in **Membros** at `/members`.
+Shop Admins can add or remove Members. Page access uses the role in the
+selected shop.
 
 ## Stop the stack
 

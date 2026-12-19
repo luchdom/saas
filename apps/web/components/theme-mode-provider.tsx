@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { useColorScheme } from '@mui/material/styles';
 import type { PaletteMode } from '@mui/material';
@@ -18,15 +18,26 @@ const ThemeModeContext = createContext<ThemeModeContextValue | null>(null);
 
 function ThemeModeBridge({
   children,
-  initialMode
-}: Readonly<{ children: React.ReactNode; initialMode: PaletteMode }>) {
+  initialMode,
+  savedMode
+}: Readonly<{ children: React.ReactNode; initialMode: PaletteMode; savedMode?: PaletteMode }>) {
   const { mode, setMode } = useColorScheme();
   const activeMode = mode === 'dark' || mode === 'light' ? mode : initialMode;
+  const [reconciled, setReconciled] = useState(false);
+
+  // Hosted sign-in runs on another origin and can only change the shared cookie.
+  // Once MUI restores this origin's stored mode, adopt the cookie if they differ.
+  useEffect(() => {
+    if (reconciled || (mode !== 'dark' && mode !== 'light')) return;
+    setReconciled(true);
+    if (savedMode && savedMode !== mode) setMode(savedMode);
+  }, [mode, reconciled, savedMode, setMode]);
 
   useEffect(() => {
-    document.cookie = `saas-color-mode=${activeMode}; path=/; max-age=31536000; samesite=lax`;
     document.documentElement.dataset.auraColorMode = activeMode;
-  }, [activeMode]);
+    if (!reconciled) return;
+    document.cookie = `saas-color-mode=${activeMode}; path=/; max-age=31536000; samesite=lax`;
+  }, [activeMode, reconciled]);
 
   return (
     <ThemeModeContext.Provider
@@ -42,8 +53,9 @@ function ThemeModeBridge({
 
 export function ThemeModeProvider({
   children,
-  initialMode
-}: Readonly<{ children: React.ReactNode; initialMode: PaletteMode }>) {
+  initialMode,
+  savedMode
+}: Readonly<{ children: React.ReactNode; initialMode: PaletteMode; savedMode?: PaletteMode }>) {
   const theme = useMemo(() => createAppTheme(initialMode), [initialMode]);
 
   return (
@@ -53,7 +65,7 @@ export function ThemeModeProvider({
       modeStorageKey={storageKey}
       disableTransitionOnChange>
       <CssBaseline />
-      <ThemeModeBridge initialMode={initialMode}>{children}</ThemeModeBridge>
+      <ThemeModeBridge initialMode={initialMode} savedMode={savedMode}>{children}</ThemeModeBridge>
     </ThemeProvider>
   );
 }

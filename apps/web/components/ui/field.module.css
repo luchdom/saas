@@ -1,0 +1,25 @@
+.stacked :global(.MuiInputLabel-root) {
+  position: static;
+  max-width: none;
+  margin-bottom: 6px;
+  transform: none;
+  color: var(--aura-text-2);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.stacked :global(.MuiInputLabel-root.Mui-error) {
+  color: var(--aura-danger);
+}
+
+.stacked :global(.MuiOutlinedInput-notchedOutline) {
+  top: 0;
+}
+
+.stacked :global(.MuiOutlinedInput-notchedOutline) legend {
+  display: none;
+}
+
+.stacked :global(.MuiOutlinedInput-input) {
+  padding-block: 12px;
+}

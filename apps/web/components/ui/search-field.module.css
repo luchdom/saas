@@ -1,0 +1,42 @@
+.search {
+  position: relative;
+  min-width: 0;
+}
+
+.search svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 15px;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  color: var(--aura-text-3);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  height: 46px;
+  padding: 0 16px 0 44px;
+  border: 1px solid var(--aura-border);
+  border-radius: 12px;
+  background: var(--aura-surface);
+  box-shadow: var(--aura-shadow-small);
+  color: var(--aura-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.search input::placeholder {
+  color: var(--aura-text-3);
+}
+
+.search input:focus {
+  outline: 0;
+  border-color: var(--aura-brand);
+  box-shadow: 0 0 0 3px var(--aura-brand-tint);
+}
+
+.search input[aria-invalid='true'] {
+  border-color: var(--aura-danger);
+}

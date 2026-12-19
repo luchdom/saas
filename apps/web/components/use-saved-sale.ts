@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadSaleDraftAction, submitSaleDraftAction } from '../app/dashboard/sale-draft-actions';
+import { loadSaleDraftAction, submitSaleDraftAction } from '../app/(workspace)/sell/sale-draft-actions';
 import { matchesSaleTarget, type SaleCommand, type SaleContext, type SaleRead, type SaleRegister, type SaleRequest, type SaleTarget, type SaleWrite } from '../lib/sale-draft-contracts';
 
 type Success = (value: SaleRegister, previous: SaleRegister) => void;

@@ -3,8 +3,9 @@
 import { Alert, Button, InputAdornment, Stack, Typography } from '@mui/material';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { parseDecimalInput, pricingModeText, type TaxRate, type WriteResult } from '../lib/catalog-management-contracts';
-import { DialogFrame } from './ui/dialog-frame';
+import { DialogCancelButton, DialogFrame } from './ui/dialog-frame';
 import { Field } from './ui/field';
+import { Toast } from './ui/toast';
 import styles from './catalog-management.module.css';
 
 export function TaxRatesDialog({ rates, pricesIncludeTax, onClose, onCreate }: Readonly<{
@@ -72,9 +73,9 @@ export function TaxRatesDialog({ rates, pricesIncludeTax, onClose, onCreate }: R
   }
 
   const close = () => { if (!pendingRef.current) onClose(); };
-  return <DialogFrame open compact title="Tax rates" closeLabel="Close tax rates" onClose={close} closeDisabled={pending} initialFocusRef={nameRef}
+  return <DialogFrame open compact stackActions title="Tax rates" closeLabel="Close tax rates" onClose={close} closeDisabled={pending} initialFocusRef={nameRef}
     actions={<>
-      <Button onClick={close} disabled={pending}>Done</Button>
+      <DialogCancelButton onClick={close} disabled={pending}>Done</DialogCancelButton>
       <Button type="submit" form={formId} variant="contained" disabled={pending}>{pending ? 'Saving…' : 'Add tax rate'}</Button>
     </>}>
     <Stack spacing={1.5}>
@@ -83,11 +84,11 @@ export function TaxRatesDialog({ rates, pricesIncludeTax, onClose, onCreate }: R
         <Typography color="text.secondary">No tax rates yet.</Typography>}
       <form id={formId} ref={formRef} className={styles.editor} onSubmit={create} noValidate>
         {failure ? <Alert severity="error">{failure}</Alert> : null}
-        {success ? <Alert severity="success" role="status">{success}</Alert> : null}
+        <Toast message={success} onClose={() => setSuccess('')} />
         <div className={styles.fieldRow}>
-          <Field id={`${formId}-name`} label="Name" name="name" required inputRef={nameRef} value={name} onChange={e => setName(e.target.value)} disabled={pending}
+          <Field stacked id={`${formId}-name`} label="Name" name="name" required inputRef={nameRef} value={name} onChange={e => setName(e.target.value)} disabled={pending}
             slotProps={{ htmlInput: { maxLength: 80 } }} error={!!fields.name} helperText={fields.name}/>
-          <Field id={`${formId}-rate`} name="rate" label="Rate" required value={rateText} onChange={e => setRateText(e.target.value)} disabled={pending}
+          <Field stacked id={`${formId}-rate`} name="rate" label="Rate" required value={rateText} onChange={e => setRateText(e.target.value)} disabled={pending}
             slotProps={{ htmlInput: { inputMode: 'decimal' }, input: { endAdornment: <InputAdornment position="end">%</InputAdornment> } }}
             error={!!fields.rate} helperText={fields.rate}/>
         </div>
