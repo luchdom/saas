@@ -7,9 +7,9 @@ import { AppShell } from '../../../../components/app-shell';
 import { DialogFrame } from '../../../../components/ui/dialog-frame';
 import { EmptyState } from '../../../../components/ui/empty-state';
 import { ErrorState } from '../../../../components/ui/error-state';
+import { Toast } from '../../../../components/ui/toast';
 import { Field } from '../../../../components/ui/field';
 import { LoadingState } from '../../../../components/ui/loading-state';
-import { NoticeBanner } from '../../../../components/ui/notice-banner';
 import { Panel } from '../../../../components/ui/panel';
 import { loadAssistedAccessAuditDetailAction, loadAssistedAccessAuditHistoryAction, type AuditDetail, type AuditHistoryData, type AuditHistoryInput, type AuditHistoryResult } from '../../../workspace-actions';
 
@@ -29,10 +29,10 @@ export default function AssistedAccessAuditHistoryPage() {
   const data = result?.data;
   return <AppShell accountName={result?.viewerName} contextLabel={result?.data.actorScopeFixed ? 'Support tools' : 'Business audit'} heading="Assisted-access history" subheading="Review who entered a customer workspace, who they acted as, and how the session ended." platformRole={result?.viewerRole as 'User' | 'Support' | 'Admin' | undefined} workspaceNavigation>
     <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1120, mx: 'auto', minWidth: 0 }}>
-      {result ? <Button component={Link} href={result.data.actorScopeFixed ? '/support/assisted-access' : '/dashboard'} sx={{ alignSelf: 'flex-start' }}>{result.data.actorScopeFixed ? 'Back to support access' : 'Return to dashboard'}</Button> : null}
-      {notice ? <NoticeBanner severity="error" role="status" ariaLive="polite">{notice}</NoticeBanner> : null}
+      {result ? <Button component={Link} href={result.data.actorScopeFixed ? '/support/assisted-access' : '/sell'} sx={{ alignSelf: 'flex-start' }}>{result.data.actorScopeFixed ? 'Back to support access' : 'Back to Sell'}</Button> : null}
+      <Toast message={notice} severity="error" onClose={() => setNotice(null)} />
       {!result && state === 'loading' ? <LoadingState label="Loading authorized audit history…" /> : null}
-      {!result && state === 'rejected' ? <ErrorState message="Audit history is unavailable for this account or business." actionLabel="Return to dashboard" actionHref="/dashboard" /> : null}
+      {!result && state === 'rejected' ? <ErrorState message="Audit history is unavailable for this account or business." actionLabel="Back to Sell" actionHref="/sell" /> : null}
       {!result && state === 'retry' ? <ErrorState message="Audit history could not be loaded safely." actionLabel="Try again" actionHref="/support/assisted-access/history" /> : null}
       {result && data ? <>
         <Panel title="Authorized history" description={`Scope: ${result.scopeName}. Filters never expand this server-owned boundary.`}>

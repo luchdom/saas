@@ -343,7 +343,7 @@ function isAssistedPayload(value: AssistedCookiePayload | null, actor: OidcSessi
     && value.actorUserId === actor.userId && value.actorRole === actor.platformRole);
 }
 
-export function sanitizeReturnTo(value: string | null | undefined, fallback = '/dashboard'): string {
+export function sanitizeReturnTo(value: string | null | undefined, fallback = '/sell'): string {
   const candidate = value?.trim();
   if (!candidate || !candidate.startsWith('/') || candidate.startsWith('//') || candidate.includes('\\')) {
     return fallback;
@@ -661,6 +661,10 @@ export async function getWorkspaceScope(session: WebSession, actorId: string): P
   return createHash('sha256')
     .update(JSON.stringify([value, actorId, assisted?.tenantId ?? session.tenantId, assisted?.sessionId]))
     .digest('base64url');
+}
+
+export async function getSessionWorkspaceScope(session: WebSession | null): Promise<string> {
+  return session ? getWorkspaceScope(session, session.userId) : 'signed-out';
 }
 
 export function withTenant<T extends WebSession>(session: T, tenantId: string): T {

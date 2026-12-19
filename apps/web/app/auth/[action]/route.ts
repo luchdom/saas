@@ -23,7 +23,7 @@ import { AssistedAccessError, endAssistedAccess, getAssistedAccessStatus } from 
 type RouteContext = { params: Promise<{ action: string }> };
 
 function failureRedirect(): NextResponse {
-  return NextResponse.redirect(new URL('/dashboard?auth=signin_failed', getAuthConfig().webBaseUrl));
+  return NextResponse.redirect(new URL('/?auth=signin_failed', getAuthConfig().webBaseUrl));
 }
 
 async function beginLogin(request: Request, accountPath?: '/Account/Register'): Promise<NextResponse> {
@@ -55,11 +55,14 @@ async function beginLogin(request: Request, accountPath?: '/Account/Register'): 
 
 async function recoverSession(): Promise<NextResponse> {
   const lookup = await getSessionLookup();
-  const destination = new URL('/dashboard', getAuthConfig().webBaseUrl);
-  if (!lookup.stale) return NextResponse.redirect(destination);
-  if (await getOidcSession()) await clearAssistedSession(); else await clearSession();
-  destination.searchParams.set('auth', 'session_ended');
-  return NextResponse.redirect(destination);
+  const { webBaseUrl } = getAuthConfig();
+  if (!lookup.stale) return NextResponse.redirect(new URL(lookup.session ? '/sell' : '/', webBaseUrl));
+  if (await getOidcSession()) {
+    await clearAssistedSession();
+    return NextResponse.redirect(new URL('/sell', webBaseUrl));
+  }
+  await clearSession();
+  return NextResponse.redirect(new URL('/?auth=session_ended', webBaseUrl));
 }
 
 function sameOrigin(request: Request): boolean {
@@ -84,7 +87,7 @@ async function assistedTransport(request: Request, action: string): Promise<Next
 async function recoverAssisted(): Promise<NextResponse> {
   const lookup = await getSessionLookup();
   if (lookup.session?.mode === 'oidc' && lookup.session.assisted) {
-    try { await getAssistedAccessStatus(lookup.session); return NextResponse.redirect(new URL('/dashboard', getAuthConfig().webBaseUrl)); }
+    try { await getAssistedAccessStatus(lookup.session); return NextResponse.redirect(new URL('/sell', getAuthConfig().webBaseUrl)); }
     catch (error) { if (error instanceof AssistedAccessError && error.kind === 'transient') return NextResponse.json({ error: 'Recovery unavailable.' }, { status: 503 }); }
   }
   await clearAssistedSession();

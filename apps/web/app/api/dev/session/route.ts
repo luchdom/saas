@@ -31,10 +31,10 @@ export async function POST(request: Request) {
   const tenantId = `${formData.get('tenantId') ?? ''}`.trim();
   const userId = `${formData.get('userId') ?? ''}`.trim();
   const platformRole = `${formData.get('platformRole') ?? ''}`.trim() as PlatformRole;
-  const requestedRedirect = `${formData.get('redirectTo') ?? '/dashboard'}`;
+  const requestedRedirect = `${formData.get('redirectTo') ?? '/sell'}`;
   const redirectTo = requestedRedirect.startsWith('/') && !requestedRedirect.startsWith('//')
     ? requestedRedirect
-    : '/dashboard';
+    : '/sell';
 
   const fieldErrors = {
     ...(userId.length === 0 || userId.length > 128 ? { userId: 'Enter a user ID.' } : {}),

@@ -6,6 +6,7 @@ import type { DevelopmentSession } from '../lib/session';
 import { EmptyState } from './ui/empty-state';
 import { Field } from './ui/field';
 import { LoadingState } from './ui/loading-state';
+import { Toast } from './ui/toast';
 import { NoticeBanner } from './ui/notice-banner';
 import { Panel } from './ui/panel';
 const defaultTenantId = '4f6ec8df-c4f4-4577-9fb5-4cbbfcb03201';
@@ -52,7 +53,7 @@ export function DevelopmentSessionAdapter({ initialSession }: Readonly<{ initial
       body.set('userId', userId.trim());
       body.set('tenantId', tenantId.trim());
       body.set('platformRole', platformRole);
-      body.set('redirectTo', '/dashboard');
+      body.set('redirectTo', '/sell');
       const response = await fetch('/api/dev/session', { method: 'POST', headers: { Accept: 'application/json' }, body });
       const result = await response.json() as { ok?: boolean; fieldErrors?: FieldErrors };
       if (!response.ok) {
@@ -66,8 +67,8 @@ export function DevelopmentSessionAdapter({ initialSession }: Readonly<{ initial
       }
 
       setActive({ mode: 'development', userId: userId.trim(), tenantId: tenantId.trim(), platformRole });
-      setStatus('Simulated context started. Open dashboard to continue.');
-      window.setTimeout(() => window.location.assign('/dashboard'), 700);
+      setStatus('Simulated context started. Opening Sell.');
+      window.setTimeout(() => window.location.assign('/sell'), 700);
     } catch {
       setFailure('We couldn’t start the simulated context. Check the values and try again.');
     } finally {
@@ -112,7 +113,7 @@ export function DevelopmentSessionAdapter({ initialSession }: Readonly<{ initial
             ) : (
               <EmptyState title="No simulated context is active." description="Use the local values below to start one." />
             )}
-            {status ? <NoticeBanner severity="success" role="status" ariaLive="polite">{status}</NoticeBanner> : null}
+            <Toast message={status} onClose={() => setStatus(null)} />
             {failure ? <NoticeBanner severity="error">{failure}</NoticeBanner> : null}
             {pending ? <LoadingState label={pending === 'start' ? 'Starting simulated context…' : 'Resetting simulated context…'} /> : null}
             <Stack component="form" spacing={2} onSubmit={start} noValidate aria-labelledby="adapter-form-intro">

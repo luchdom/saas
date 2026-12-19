@@ -2,13 +2,13 @@
 
 import { Alert, Button } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
-import { loadSellPeopleChoices, selectSellPerson, type SellPersonChoice } from '../app/dashboard/sell-people-actions';
+import { loadSellPeopleChoices, selectSellPerson, type SellPersonChoice } from '../app/(workspace)/sell/sell-people-actions';
 import type { PeopleQuery } from '../lib/people-contracts';
 import { ClientTagBadge } from './people/client-tag';
-import { PersonPickerRow } from './people/person-picker-row';
-import { SearchIcon } from './pos-icons';
+import { PersonPickerRow, WalkInSaleChoice } from './people/person-picker-row';
 import { DialogFrame } from './ui/dialog-frame';
 import { LoadingState } from './ui/loading-state';
+import { SearchField } from './ui/search-field';
 import styles from './sell-catalog.module.css';
 
 export type SellPicker = 'client' | 'staff' | 'tip';
@@ -88,27 +88,28 @@ export function SellPersonPicker({
   }
 
   const page = result?.outcome === 'accepted' ? result.value.page : null;
-  return <DialogFrame open compact title={title} onClose={onClose} initialFocusRef={searchRef}>
-    <p className={styles.pickerSubtitle}>{subtitle}</p>
-    <div className={styles.search}>
-      <SearchIcon />
-      <input
-        ref={searchRef}
-        type="search"
-        aria-label={searchLabel}
-        placeholder={isClient ? 'Search by name or email…' : 'Search by name or title…'}
-        value={query.search}
-        maxLength={160}
-        disabled={pending || saving}
-        onChange={event => {
-          setSelectionError('');
-          setQuery({ search: event.target.value, page: 1 });
-        }}
-      />
-    </div>
-    {currentId ? <Button color="error" className={styles.removeCustomer} disabled={pending || saving} onClick={onRemove}>
-      {isClient ? 'Remove current customer' : kind === 'tip' ? 'Remove tip recipient' : 'Remove provider'}
-    </Button> : null}
+  return <DialogFrame open compact title={title} subtitle={subtitle} onClose={onClose} initialFocusRef={searchRef}>
+    <SearchField
+      ref={searchRef}
+      label={searchLabel}
+      placeholder={isClient ? 'Search by name or email…' : 'Search by name or title…'}
+      value={query.search}
+      maxLength={160}
+      disabled={pending || saving}
+      onChange={event => {
+        setSelectionError('');
+        setQuery({ search: event.target.value, page: 1 });
+      }}
+    />
+    {currentId ? (isClient ? (
+      <div className={styles.pickerWalkIn}>
+        <WalkInSaleChoice disabled={pending || saving} onSelect={onRemove} />
+      </div>
+    ) : (
+      <Button color="error" className={styles.removeCustomer} disabled={pending || saving} onClick={onRemove}>
+        {kind === 'tip' ? 'Remove tip recipient' : 'Remove provider'}
+      </Button>
+    )) : null}
     {feedback}
     {selectionError ? <Alert severity="warning">{selectionError}</Alert> : null}
     {!result ? <LoadingState label={isClient ? 'Loading customers' : 'Loading staff'} /> : null}

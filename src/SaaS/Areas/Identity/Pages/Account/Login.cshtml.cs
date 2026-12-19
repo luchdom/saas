@@ -13,7 +13,6 @@ using SaaS.Modules.Audit;
 using SaaS.Modules.Auth.Data.Entities;
 using SaaS.Shared.Configuration;
 using SaaS.Shared.Configuration.DemoData;
-using AuthenticationOptions = SaaS.Shared.Configuration.AuthenticationOptions;
 
 namespace SaaS.Areas.Identity.Pages.Account;
 
@@ -24,8 +23,6 @@ public sealed class LoginModel(
     IAuditEventWriter auditEventWriter,
     TimeProvider timeProvider,
     IOptionsMonitor<DemoModeOptions> demoMode,
-    IOptions<AuthenticationOptions> authentication,
-    IWebHostEnvironment environment,
     IPublishedDemoProfileCatalog profileCatalog,
     ILogger<LoginModel> logger) : PageModel
 {
@@ -147,14 +144,7 @@ public sealed class LoginModel(
     {
         var options = demoMode.CurrentValue;
         IsDemoMode = options.Enabled && DemoModeOptions.HasValidPassword(options.Password);
-        if (!ShouldShowDemoSelector || !options.LocalAutofillEnabled || !environment.IsDevelopment())
-            return;
-
-        var origins = authentication.Value;
-        if (!Uri.TryCreate(origins.Issuer, UriKind.Absolute, out var issuer) || !issuer.IsLoopback ||
-            !Uri.TryCreate(origins.WebClientPublicUri, UriKind.Absolute, out var web) || !web.IsLoopback ||
-            !string.Equals(Request.Scheme, issuer.Scheme, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(Request.Host.Value, issuer.Authority, StringComparison.OrdinalIgnoreCase))
+        if (!ShouldShowDemoSelector || !options.AutofillEnabled)
             return;
 
         Response.Headers.CacheControl = "no-store";

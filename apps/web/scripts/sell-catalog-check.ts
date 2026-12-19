@@ -10,7 +10,7 @@ import { CatalogQueryLifecycle } from '../lib/catalog-query-lifecycle.ts';
 // @ts-ignore Node's type-stripping runtime requires explicit TypeScript extensions.
 import { catalogEntryInteraction } from '../lib/catalog-interaction-state.ts';
 // @ts-ignore Node's type-stripping runtime requires explicit TypeScript extensions.
-import { catalogPageRange, forbiddenCatalogPresentation, parseCatalogPage, resolveCatalogView } from '../lib/catalog-contracts.ts';
+import { catalogPageRange, forbiddenCatalogPresentation, isLowStockMetadata, parseCatalogPage, resolveCatalogView } from '../lib/catalog-contracts.ts';
 // @ts-ignore Node's type-stripping runtime requires explicit TypeScript extensions.
 import { parseDecimalInput, parseManagedItem, parsePosShop } from '../lib/catalog-management-contracts.ts';
 
@@ -98,7 +98,7 @@ ok(zeroRange.start === 0 && zeroRange.end === 0 && partialRange.start === 25 && 
 const acceptedPresentation = { catalog: page, announcement: '1 catalog item found.' }; const forbiddenPresentation = forbiddenCatalogPresentation();
 ok(acceptedPresentation.catalog.items[0].name === 'Catalog check item' && forbiddenPresentation.catalog === null && forbiddenPresentation.announcement === '', 'Accepted-to-forbidden masking can disclose a prior catalog name, count, or page.');
 
-const component = readFileSync('./components/sell-catalog.tsx', 'utf8'); const styles = readFileSync('./components/sell-catalog.module.css', 'utf8'); const server = readFileSync('./lib/catalog.ts', 'utf8'); const action = readFileSync('./app/dashboard/sell-actions.ts', 'utf8'); const dashboard = readFileSync('./app/dashboard/page.tsx', 'utf8');
+const component = readFileSync('./components/sell-catalog.tsx', 'utf8'); const styles = readFileSync('./components/sell-catalog.module.css', 'utf8'); const server = readFileSync('./lib/catalog.ts', 'utf8'); const action = readFileSync('./app/(workspace)/sell/sell-actions.ts', 'utf8'); const dashboard = readFileSync('./app/(workspace)/sell/page.tsx', 'utf8');
 const ticket = readFileSync('./components/current-sale.tsx', 'utf8');
 for (const required of [
   'catalogEntryInteraction(status, item.isAvailable && supported)', 'disabled={interaction.disabled || !canAdd}',
@@ -120,7 +120,7 @@ ok(sessionCheck >= 0 && sessionCheck < action.indexOf('await resolveWorkspace(se
   action.includes("error.kind === 'terminal'"), 'Sell must check the session before reading shop data and mask rejected workspaces.');
 ok(server.includes("createBackendHeaders(session, true, { includeContentType: false, accept: 'application/json' })") && readFileSync('./lib/backend.ts', 'utf8').includes('applyBackendHeaderOptions({}, options)'), 'Catalog GET is not pinned to its bodyless header contract.');
 
-const saleActions = readFileSync('./app/dashboard/sale-draft-actions.ts', 'utf8');
+const saleActions = readFileSync('./app/(workspace)/sell/sale-draft-actions.ts', 'utf8');
 const saleClient = readFileSync('./components/use-saved-sale.ts', 'utf8');
 ok(saleActions.indexOf('await requirePeopleWorkspace(') < saleActions.indexOf('await fetch(') &&
   saleActions.includes('shop.registerId !== context.registerId') && saleActions.includes("cache: 'no-store'"),
@@ -196,3 +196,24 @@ ok(matchesSaleTarget(revisedA, ticketTarget) && !matchesSaleTarget(swappedB, tic
 ok(matchesSaleTarget(empty, { ticketId: null, version: empty.version }) &&
   !matchesSaleTarget(swappedB, { ticketId: null, version: empty.version }),
   'A customer editor opened on an empty register cannot edit a newly active ticket.');
+
+ok(isLowStockMetadata('Low stock') && isLowStockMetadata(' low stock '),
+  'Low-stock catalog metadata must get the warning treatment.');
+ok(!isLowStockMetadata('8 in stock') && !isLowStockMetadata('30 min') && !isLowStockMetadata(null) && !isLowStockMetadata('Not low stock'),
+  'Ordinary catalog metadata must not look like a stock warning.');
+ok(component.includes('data-low-stock={(supported && item.isAvailable && isLowStockMetadata(item.metadata)) || undefined}'),
+  'Only supported, available catalog cards may show the low-stock warning.');
+ok(ticket.includes('line.available && isLowStockMetadata(item?.metadata) ? <span className={styles.lowStock}>'),
+  'Available ticket rows must wrap low-stock metadata in the warning style.');
+ok(/\.metadata\[data-low-stock='true'\], \.lowStock \{[^}]*--aura-warning/.test(styles), 'Low stock must use the warning token.');
+const tabRules = styles.match(/\.tabs \{[^}]*\}/)?.[0] ?? '';
+ok(tabRules.includes('scrollbar-width: none') && styles.includes('.tabs::-webkit-scrollbar { display: none; }'),
+  'Category tabs must hide the native scrollbar.');
+for (const edge of ["[data-overflow-end='true']", "[data-overflow-start='true']", "[data-overflow-start='true'][data-overflow-end='true']"]) {
+  ok(new RegExp(`\\.tabs${edge.replace(/[[\]']/g, character => `\\${character}`)} \\{[^}]*mask-image`).test(styles),
+    `Category tabs must fade the clipped edge for ${edge}.`);
+}
+ok(component.includes('ref={tabsRef}') && component.includes('data-overflow-start={tabEdges.start || undefined}') &&
+  component.includes('data-overflow-end={tabEdges.end || undefined}'), 'Category tabs must report which edges are clipped.');
+ok(component.includes("onFocus={event => { if (event.currentTarget.matches(':focus-visible')) event.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }}"),
+  'Only a keyboard-focused category tab may scroll clear of the faded edge; pointer focus must not move the tab under the pointer.');

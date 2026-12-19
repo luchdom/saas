@@ -1,6 +1,7 @@
+import { cache } from 'react';
 import { AssistedAccessError, getAssistedAccessStatus, getCurrentTenant, getMe, type ServerCurrentUserProfile } from './backend';
 import { activeMembershipById, activeMemberships, type CurrentUserProfile, type ProfileTenantMembership } from './contracts';
-import { withTenant, type WebSession } from './session';
+import { getSessionLookup, withTenant, type WebSession } from './session';
 import { redirect } from 'next/navigation';
 
 export type WorkspaceResolution =
@@ -8,7 +9,10 @@ export type WorkspaceResolution =
   | { kind: 'reconcile' }
   | { kind: 'ready'; profile: CurrentUserProfile; memberships: ProfileTenantMembership[]; session: WebSession & { tenantId: string }; tenantName: string };
 
-export async function resolveWorkspace(session: WebSession): Promise<WorkspaceResolution> {
+// Share the verified context between a layout and its page in the same server render.
+export const getWorkspacePageSession = cache(getSessionLookup);
+
+export const resolveWorkspace = cache(async (session: WebSession): Promise<WorkspaceResolution> => {
   let assisted: Awaited<ReturnType<typeof getAssistedAccessStatus>> | null = null;
   if (session.mode === 'oidc' && session.assisted) {
     try { assisted = await getAssistedAccessStatus(session); } catch (error) { if (error instanceof AssistedAccessError && error.kind === 'transient') throw error; redirect('/auth/assisted-recover'); }
@@ -28,4 +32,4 @@ export async function resolveWorkspace(session: WebSession): Promise<WorkspaceRe
   const tenantSession = withTenant(session, selected.tenantId) as WebSession & { tenantId: string };
   const current = await getCurrentTenant(tenantSession);
   return { kind: 'ready', profile, memberships, session: tenantSession, tenantName: current.tenantName };
-}
+});

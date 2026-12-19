@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { AssistedAccessError, compensateAssistedAccess, createBackendHeaders, endAssistedAccess, getAssistedAccessStatus, getCurrentTenant, getMe, startAssistedAccess } from '../lib/backend';
 import { activeMembershipById, type CurrentUserProfile } from '../lib/contracts';
-import { clearAssistedSession, getBackendBaseUrl, getSession, saveAssistedSession, saveSelectedTenant, withTenant, type OidcSession } from '../lib/session';
+import { clearAssistedSession, getBackendBaseUrl, getSession, getSessionWorkspaceScope, saveAssistedSession, saveSelectedTenant, withTenant, type OidcSession } from '../lib/session';
 
 export interface WorkspaceActionState {
   outcome: 'idle' | 'accepted' | 'rejected' | 'reconcile';
@@ -150,9 +150,13 @@ export async function loadAssistedAccessAuditDetailAction(recordId: string): Pro
   } catch (error) { return failure(error); }
 }
 
+export async function readWorkspaceScopeAction(): Promise<string> {
+  return getSessionWorkspaceScope(await getSession());
+}
+
 export async function updateWorkspaceAction(previous: WorkspaceActionState, formData: FormData): Promise<WorkspaceActionState> {
   const session = await getSession();
-  if (!session) redirect('/auth/login?returnTo=/dashboard');
+  if (!session) redirect('/auth/login?returnTo=/sell');
   if (session.mode === 'oidc' && session.assisted) return { outcome: 'rejected', sequence: previous.sequence + 1, message: 'Business selection is unavailable during assisted access.' };
   const tenantId = `${formData.get('tenantId') ?? ''}`.trim();
   let profile: CurrentUserProfile;

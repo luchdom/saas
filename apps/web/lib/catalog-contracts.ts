@@ -99,6 +99,11 @@ export function catalogPageRange(page: Pick<CatalogPage, 'pagination'> | null): 
   return { start, end: Math.min(page.pagination.totalCount, start + page.pagination.pageSize - 1), total: page.pagination.totalCount };
 }
 
+/** Display-only: the catalog's "Low stock" metadata gets the warning treatment. */
+export function isLowStockMetadata(metadata: string | null | undefined): boolean {
+  return typeof metadata === 'string' && metadata.trim().toLowerCase() === 'low stock';
+}
+
 /** The only allowed presentation after an authorization loss: no prior catalog fact remains. */
 export function forbiddenCatalogPresentation(): { catalog: null; announcement: '' } {
   return { catalog: null, announcement: '' };

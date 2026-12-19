@@ -121,7 +121,7 @@ public static class ServiceCollectionExtensions
             {
                 options.Enabled = bool.TryParse(demoModeValue, out var enabled) && enabled;
                 options.Password = configuration[DemoModeOptions.PasswordKey] ?? string.Empty;
-                options.LocalAutofillEnabled = configuration[DemoModeOptions.LocalAutofillKey] == "true";
+                options.AutofillEnabled = configuration[DemoModeOptions.AutofillKey] == "true";
             })
             .Validate(_options =>
                     string.IsNullOrWhiteSpace(demoModeValue) || bool.TryParse(demoModeValue, out var _),

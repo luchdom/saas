@@ -4,6 +4,7 @@ export const PEOPLE_EMAIL_LIMIT = 254;
 export const clientTags = ['New', 'Regular', 'Member', 'VIP'] as const;
 export type ClientTag = (typeof clientTags)[number];
 export type PersonKind = 'client' | 'staff';
+export const peopleRoutes = { client: '/clients', staff: '/staff' } as const;
 
 export const personColors = {
   '#db2777': 'Pink',

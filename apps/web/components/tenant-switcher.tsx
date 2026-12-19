@@ -1,11 +1,12 @@
 'use client';
 
-import { useActionState, useEffect, useId, useState } from 'react';
-import { Alert, Menu, MenuItem } from '@mui/material';
+import { createContext, useActionState, useContext, useEffect, useId, useState } from 'react';
+import { Menu, MenuItem } from '@mui/material';
 import type { WorkspaceActionState } from '../app/workspace-actions';
 import type { ProfileTenantMembership } from '../lib/contracts';
 import { BusinessMark } from './business-mark';
 import { CheckIcon, ChevronDownIcon } from './pos-icons';
+import { Toast } from './ui/toast';
 import styles from './app-shell.module.css';
 
 interface TenantSwitcherProps {
@@ -14,6 +15,12 @@ interface TenantSwitcherProps {
   tenantName: string;
   action: (state: WorkspaceActionState, formData: FormData) => Promise<WorkspaceActionState>;
   children: (state: { control: React.ReactNode; feedback: React.ReactNode; maskContent: boolean }) => React.ReactNode;
+}
+
+const TenantSwitchContext = createContext<{ formId: string; switching: boolean } | null>(null);
+
+export function useTenantSwitch() {
+  return useContext(TenantSwitchContext);
 }
 
 export function TenantSwitcher({ memberships, tenantId, tenantName, action, children }: TenantSwitcherProps) {
@@ -33,12 +40,6 @@ export function TenantSwitcher({ memberships, tenantId, tenantName, action, chil
     const timer = window.setTimeout(() => setStalled(true), 5000);
     return () => window.clearTimeout(timer);
   }, [committed, state.outcome, state.sequence]);
-
-  useEffect(() => {
-    if (!committed) return;
-    const timer = window.setTimeout(() => setDismissed(state.sequence), 6000);
-    return () => window.clearTimeout(timer);
-  }, [committed, state.sequence]);
 
   const tenantIdentity = (
     <>
@@ -113,40 +114,34 @@ export function TenantSwitcher({ memberships, tenantId, tenantName, action, chil
     </>
   );
 
-  let feedback: React.ReactNode = null;
+  const dismissible = dismissed !== state.sequence;
+  const dismiss = () => setDismissed(state.sequence);
+  let toast: { message: string; severity: 'info' | 'success' | 'error' } | null = null;
   if (pending || (switching && !stalled)) {
-    feedback = <Alert role="status" aria-live="polite">Switching business…</Alert>;
+    toast = { message: 'Switching business…', severity: 'info' };
   }
-  const dismissibleError = (message?: string) => (
-    <Alert
-      severity="error"
-      role="alert"
-      aria-live="assertive"
-      closeText="Dismiss business notification"
-      onClose={() => setDismissed(state.sequence)}
-      sx={{ '& .MuiAlert-action button': { width: 44, height: 44 } }}>
-      {message}
-    </Alert>
+  if (stalled && dismissible) {
+    toast = { message: 'Business selection was saved, but this page could not refresh. Reload the page to continue safely.', severity: 'error' };
+  }
+  if ((state.outcome === 'rejected' || state.outcome === 'reconcile') && dismissible && state.message) {
+    toast = { message: state.message, severity: 'error' };
+  }
+  if (committed && dismissible) {
+    toast = { message: `Business changed to ${tenantName}.`, severity: 'success' };
+  }
+  const feedback = (
+    <Toast
+      id={`${state.sequence}-${toast?.severity ?? 'none'}`}
+      message={toast?.message}
+      severity={toast?.severity}
+      autoHideMs={toast?.severity === 'info' ? null : undefined}
+      closeLabel="Dismiss business notification"
+      onClose={toast?.severity === 'info' ? undefined : dismiss} />
   );
-  if (stalled && dismissed !== state.sequence) {
-    feedback = dismissibleError('Business selection was saved, but this page could not refresh. Reload the page to continue safely.');
-  }
-  if ((state.outcome === 'rejected' || state.outcome === 'reconcile') && dismissed !== state.sequence) {
-    feedback = dismissibleError(state.message);
-  }
-  if (committed && dismissed !== state.sequence) {
-    feedback = (
-      <Alert
-        severity="success"
-        role="status"
-        aria-live="polite"
-        closeText="Dismiss business notification"
-        onClose={() => setDismissed(state.sequence)}
-        sx={{ '& .MuiAlert-action button': { width: 44, height: 44 } }}>
-        Business changed to {tenantName}.
-      </Alert>
-    );
-  }
 
-  return children({ control, feedback, maskContent: switching });
+  return (
+    <TenantSwitchContext.Provider value={memberships.length > 1 ? { formId, switching } : null}>
+      {children({ control, feedback, maskContent: switching })}
+    </TenantSwitchContext.Provider>
+  );
 }

@@ -9,7 +9,7 @@ import {
 } from '../lib/catalog-management-contracts';
 import { CatalogTileIcon } from './catalog-tile';
 import { CheckIcon } from './pos-icons';
-import { DialogFrame } from './ui/dialog-frame';
+import { DialogCancelButton, DialogFrame } from './ui/dialog-frame';
 import { Field } from './ui/field';
 import styles from './catalog-management.module.css';
 
@@ -97,9 +97,9 @@ export function CatalogItemEditor({
 
   const close = () => { if (!pendingRef.current) onClose(); };
   return (
-    <DialogFrame open compact title={`${item ? 'Edit' : 'New'} ${type.toLowerCase()}`} closeLabel="Close item editor" onClose={close} closeDisabled={pending} initialFocusRef={nameRef}
+    <DialogFrame open compact stackActions title={`${item ? 'Edit' : 'New'} ${type.toLowerCase()}`} closeLabel="Close item editor" onClose={close} closeDisabled={pending} initialFocusRef={nameRef}
       actions={<>
-        <Button onClick={close} disabled={pending}>Cancel</Button>
+        <DialogCancelButton onClick={close} disabled={pending} />
         {conflict ? <Button variant="contained" onClick={onConflict}>Reload category</Button> :
           <Button variant="contained" type="submit" form={formId} disabled={pending || !rates.length}>
             {pending ? 'Saving…' : item ? 'Save changes' : 'Add item'}
@@ -108,22 +108,22 @@ export function CatalogItemEditor({
       <form id={formId} ref={formRef} onSubmit={save} noValidate className={styles.editor}>
         {failure ? <Alert severity="error">{failure}</Alert> : null}
         <div className={styles.fieldRow}>
-          <Field id={`${formId}-name`} name="name" label="Name" required inputRef={nameRef} value={name} onChange={e => setName(e.target.value)}
+          <Field stacked id={`${formId}-name`} name="name" label="Name" required inputRef={nameRef} value={name} onChange={e => setName(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 160 } }} error={!!fields.name} helperText={fields.name} disabled={pending}/>
-          <Field id={`${formId}-price`} name="price" label="Price" required value={price} onChange={e => setPrice(e.target.value)}
+          <Field stacked id={`${formId}-price`} name="price" label="Price" required value={price} onChange={e => setPrice(e.target.value)}
             slotProps={{ htmlInput: { inputMode: 'decimal' }, input: { startAdornment: <InputAdornment position="start">R$</InputAdornment> } }}
             error={!!fields.price} helperText={fields.price || pricingModeText(pricesIncludeTax)} disabled={pending}/>
         </div>
         {type === 'Product' ? <div className={styles.fieldRow}>
-          <Field id={`${formId}-brand`} label="Brand / subtitle" name="brand" value={brand} onChange={e => setBrand(e.target.value)}
+          <Field stacked id={`${formId}-brand`} label="Brand / subtitle" name="brand" value={brand} onChange={e => setBrand(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 160 } }} error={!!fields.brand} helperText={fields.brand} disabled={pending}/>
-          <Field id={`${formId}-stock`} label="Stock qty" name="stockQuantity" value={stockQuantity} onChange={e => setStock(e.target.value)}
+          <Field stacked id={`${formId}-stock`} label="Stock qty" name="stockQuantity" value={stockQuantity} onChange={e => setStock(e.target.value)}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }} error={!!fields.stockQuantity} helperText={fields.stockQuantity} disabled={pending}/>
-        </div> : <Field id={`${formId}-duration`} label="Duration (minutes)" name="durationMinutes" required value={durationMinutes}
+        </div> : <Field stacked id={`${formId}-duration`} label="Duration (minutes)" name="durationMinutes" required value={durationMinutes}
           onChange={e => setDuration(e.target.value)} slotProps={{ htmlInput: { inputMode: 'numeric' } }}
           error={!!fields.durationMinutes} helperText={fields.durationMinutes} disabled={pending}/>}
         {rates.length ? (
-          <Field id={`${formId}-tax`} label="Tax rate" select name="taxRateId" required value={taxRateId} onChange={e => setTaxRateId(e.target.value)}
+          <Field stacked id={`${formId}-tax`} label="Tax rate" select name="taxRateId" required value={taxRateId} onChange={e => setTaxRateId(e.target.value)}
             slotProps={{ select: { native: true } }} error={!!fields.taxRateId} helperText={fields.taxRateId} disabled={pending}>
             <option value="" aria-label="Choose a tax rate"/>
             {rates.map(tax => <option key={tax.id} value={tax.id}>{tax.name} ({tax.rate}%)</option>)}

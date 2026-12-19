@@ -24,36 +24,6 @@
   height: 22px;
 }
 
-.segmented {
-  display: flex;
-  flex: 0 0 auto;
-  padding: 3px;
-  gap: 2px;
-  border: 1px solid var(--aura-border);
-  border-radius: 10px;
-  background: var(--aura-surface-3);
-}
-
-.segment {
-  min-width: 58px;
-  min-height: 36px;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--aura-text-2);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.segment[aria-pressed='true'] {
-  background: var(--aura-surface);
-  box-shadow: var(--aura-shadow-small);
-  color: var(--aura-brand);
-}
-
 .drawerButton {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto;
@@ -87,18 +57,6 @@
   color: var(--aura-text-2);
   font-size: 11px;
   font-weight: 650;
-}
-
-@media (max-width: 260px) {
-  .segmented {
-    width: 100%;
-  }
-
-  .segment {
-    min-width: 0;
-    flex: 1;
-    padding-inline: 6px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

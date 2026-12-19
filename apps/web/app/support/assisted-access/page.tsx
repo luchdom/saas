@@ -9,6 +9,7 @@ import { AppShell, useAssistedAccessPresentation } from '../../../components/app
 import { EmptyState } from '../../../components/ui/empty-state';
 import { ErrorState } from '../../../components/ui/error-state';
 import { DialogFrame } from '../../../components/ui/dialog-frame';
+import { Toast } from '../../../components/ui/toast';
 import { Field } from '../../../components/ui/field';
 import { LoadingState } from '../../../components/ui/loading-state';
 import { NoticeBanner } from '../../../components/ui/notice-banner';
@@ -43,7 +44,7 @@ export default function AssistedAccessPage() {
   function closeReview() { if (busy) return; setReview(false); window.requestAnimationFrame(() => reviewButton.current?.focus()); }
   async function start() {
     if (!valid || busy || !selectedTenant || !selectedTarget) return; setBusy(true); setNotice(null); const form = new FormData(); form.set('tenantId', selectedTenant.tenantId); form.set('targetUserId', selectedTarget.userId); form.set('reason', cleanReason); form.set('durationMinutes', duration);
-    const result = await startAssistedAccessAction(form); if (result.outcome === 'accepted') { router.replace('/dashboard'); router.refresh(); return; } setBusy(false); setReview(false);
+    const result = await startAssistedAccessAction(form); if (result.outcome === 'accepted') { router.replace('/sell'); router.refresh(); return; } setBusy(false); setReview(false);
     if (result.outcome === 'rejected') { setNotice('The selected access is no longer available. The authorized list was refreshed. Review again.'); await load(); window.requestAnimationFrame(() => reviewButton.current?.focus()); }
     else { setNotice('We could not start assisted access. Try again.'); window.requestAnimationFrame(() => reviewButton.current?.focus()); }
   }
@@ -52,9 +53,9 @@ export default function AssistedAccessPage() {
     <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 760, mx: 'auto' }}>
       {consoleData ? <Button component={Link} href="/support/assisted-access/history" sx={{ alignSelf: 'flex-start' }}>View audit history</Button> : null}
       {assisted?.kind === 'active' ? <AnalyticsIdentity userId={assisted.actorId} platformRole={assisted.actorRole} /> : consoleData ? <AnalyticsIdentity userId={consoleData.actorId} platformRole={consoleData.actorRole} /> : null}
-      {notice ? <NoticeBanner severity={notice.startsWith('Assisted access') ? 'success' : 'error'} role="status" ariaLive="polite">{notice}</NoticeBanner> : null}
+      <Toast message={notice} severity={notice?.startsWith('Assisted access') ? 'success' : 'error'} onClose={() => setNotice(null)} />
       {!consoleData && loadState === 'loading' ? <LoadingState label="Loading authorized businesses…" /> : null}
-      {!consoleData && loadState === 'rejected' ? <ErrorState message="Assisted access is available only to Support and Admin accounts." actionLabel="Return to dashboard" actionHref="/dashboard" /> : null}
+      {!consoleData && loadState === 'rejected' ? <ErrorState message="Assisted access is available only to Support and Admin accounts." actionLabel="Back to Sell" actionHref="/sell" /> : null}
       {!consoleData && loadState === 'retry' ? <ErrorState message="Authorized businesses could not be loaded safely." actionLabel="Try again" actionHref="/support/assisted-access" /> : null}
       {consoleData ? <>
       <Panel title="Assistance scope" description="Choose one authorized business and one eligible user before recording the support reason.">

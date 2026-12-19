@@ -3,7 +3,7 @@
 import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useRef, useState } from 'react';
 import type { PeopleResult, PersonKind } from '../../lib/people-contracts';
-import { DialogFrame } from '../ui/dialog-frame';
+import { DialogCancelButton, DialogFrame } from '../ui/dialog-frame';
 
 export function PersonArchiveDialog({ name, kind, onClose, onConfirm, onConflict }: Readonly<{
   name: string;
@@ -44,7 +44,7 @@ export function PersonArchiveDialog({ name, kind, onClose, onConfirm, onConflict
   return <DialogFrame open compact title={`Archive ${kind}?`} closeLabel="Close archive confirmation" initialFocusRef={cancelRef}
     onClose={close} closeDisabled={pending}
     actions={<>
-      <Button ref={cancelRef} onClick={close} disabled={pending}>Cancel</Button>
+      <DialogCancelButton ref={cancelRef} onClick={close} disabled={pending} />
       {conflict ? <Button variant="contained" onClick={onConflict}>Reload directory</Button> :
         <Button variant="contained" color="error" disabled={pending} onClick={() => void confirm()}>{pending ? 'Archiving…' : 'Archive'}</Button>}
     </>}>

@@ -3,7 +3,7 @@
 import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useRef, useState } from 'react';
 import type { WriteResult } from '../lib/catalog-management-contracts';
-import { DialogFrame } from './ui/dialog-frame';
+import { DialogCancelButton, DialogFrame } from './ui/dialog-frame';
 
 export function ArchiveCatalogDialog({ name, onClose, onConfirm, onConflict }: Readonly<{
   name: string; onClose: () => void; onConfirm: () => Promise<WriteResult<null>>; onConflict: () => void
@@ -36,9 +36,9 @@ export function ArchiveCatalogDialog({ name, onClose, onConfirm, onConflict }: R
   }
 
   const close = () => { if (!pendingRef.current) onClose(); };
-  return <DialogFrame open compact title="Archive item?" closeLabel="Close archive confirmation" onClose={close} closeDisabled={pending} initialFocusRef={cancelRef}
+  return <DialogFrame open compact stackActions title="Archive item?" closeLabel="Close archive confirmation" onClose={close} closeDisabled={pending} initialFocusRef={cancelRef}
     actions={<>
-      <Button ref={cancelRef} onClick={close} disabled={pending}>Cancel</Button>
+      <DialogCancelButton ref={cancelRef} onClick={close} disabled={pending} />
       {conflict ? <Button variant="contained" onClick={onConflict}>Reload category</Button> :
         <Button variant="contained" color="error" disabled={pending} onClick={() => void confirm()}>{pending ? 'Archiving…' : 'Archive'}</Button>}
     </>}>

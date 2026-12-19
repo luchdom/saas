@@ -67,23 +67,24 @@ public sealed class AuthPkceBehavioralTests
             var html = await client.GetStringAsync(route);
             var decodedHtml = WebUtility.HtmlDecode(html);
             Assert.Contains("<main class=\"auth-shell\">", html);
-            Assert.Contains("<section class=\"auth-col\" aria-label=\"SaaS account\">", html);
+            Assert.Contains("<section class=\"auth-col\" aria-label=\"Aura POS account\">", html);
             Assert.Contains("<header class=\"auth-topbar\">", html);
+            Assert.Contains("class=\"auth-logo\" href=\"https://client.example/\" aria-label=\"Aura POS home\"", html);
             Assert.Contains("class=\"back-link\" href=\"https://client.example/\"", html);
             Assert.Contains("<section class=\"auth-card-wrap\" aria-labelledby=\"page-title\">", html);
             Assert.Contains("<aside class=\"brand-panel\" aria-hidden=\"true\">", html);
-            Assert.Contains("Secure access to the right workspace, from one screen.", html);
-            foreach (var boundaryClaim in new[]
+            Assert.Contains("Your retail front desk, in one workspace.", html);
+            foreach (var workspaceClaim in new[]
                      {
-                         "Credentials handled by hosted Identity",
-                         "Authorization Code + PKCE",
-                         "Server-owned tenant access",
-                         "Role-aware workspace return",
-                         "Credentials stay on the authorization server.",
-                         "Authorization boundary"
+                         "Find products and services",
+                         "Prepare the next sale",
+                         "Switch between businesses",
+                         "Manage team access",
+                         "Open your business workspace to browse products, services, contracts, and gift cards",
+                         "Retail workspace"
                      })
             {
-                Assert.Contains(boundaryClaim, decodedHtml);
+                Assert.Contains(workspaceClaim, decodedHtml);
             }
             foreach (var unsupportedClaim in new[]
                      {
@@ -104,16 +105,16 @@ public sealed class AuthPkceBehavioralTests
             Assert.Contains("html[data-theme=\"dark\"]", html);
             Assert.Contains("@media (prefers-reduced-motion: reduce)", html);
             Assert.Contains("id=\"account-theme-toggle\"", html);
-            Assert.Contains("localStorage.getItem(\"saas-pos.theme.v1\")", html);
-            Assert.Contains("localStorage.setItem(\"saas-pos.theme.v1\", nextTheme)", html);
-            Assert.DoesNotContain("document.cookie", html, StringComparison.Ordinal);
+            Assert.Contains("<html lang=\"en\" data-theme=\"light\">", html);
+            Assert.DoesNotContain("localStorage", html, StringComparison.Ordinal);
             Assert.Contains(".brand-panel::before", html);
             Assert.Contains("radial-gradient(circle at 26% 18%", html, StringComparison.Ordinal);
             var shellScript = ScriptWithAttribute(html, "data-account-shell-script");
             Assert.Contains("input.type = reveal ? \"text\" : \"password\"", shellScript);
             Assert.DoesNotContain("fetch(", shellScript, StringComparison.Ordinal);
             Assert.DoesNotContain("window.location", shellScript, StringComparison.Ordinal);
-            Assert.DoesNotContain("document.cookie", shellScript, StringComparison.Ordinal);
+            Assert.Single(Regex.Matches(shellScript, "document\\.cookie").Cast<Match>());
+            Assert.Contains("document.cookie = `saas-color-mode=${nextTheme}; path=/; max-age=31536000; samesite=lax`;", shellScript);
             Assert.DoesNotContain("analytics", shellScript, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("#14532d", html, StringComparison.OrdinalIgnoreCase);
         }
@@ -153,6 +154,24 @@ public sealed class AuthPkceBehavioralTests
             AssertCssContrast(layoutHtml, "--aura-control-border", "--aura-surface-2", scheme, 3);
             AssertCssContrast(layoutHtml, "--aura-text-2", "--aura-background", scheme, 4.5);
         }
+    }
+
+    [Theory]
+    [InlineData("dark", "dark")]
+    [InlineData("light", "light")]
+    [InlineData("\"><script>", "light")]
+    public async Task Account_pages_open_in_the_theme_saved_by_the_web_app(string cookieValue, string expectedTheme)
+    {
+        await using var factory = new AuthWebApplicationFactory();
+        using var client = factory.CreateHttpsClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/Account/Login");
+        request.Headers.Add("Cookie", $"saas-color-mode={Uri.EscapeDataString(cookieValue)}");
+
+        using var response = await client.SendAsync(request);
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains($"<html lang=\"en\" data-theme=\"{expectedTheme}\">", html);
     }
 
     [Theory]
@@ -236,16 +255,16 @@ public sealed class AuthPkceBehavioralTests
     }
 
     [Fact]
-    public async Task Local_demo_autofill_encodes_the_seeded_password_and_keeps_the_normal_sign_in_flow()
+    public async Task Demo_autofill_encodes_the_seeded_password_and_keeps_the_normal_sign_in_flow()
     {
         var demoPassword = $"Autofill-A9{Guid.NewGuid():N}\"&<>";
         await using var factory = new AuthWebApplicationFactory(
             demoMode: true,
-            environmentName: Environments.Development,
+            environmentName: Environments.Production,
             demoPassword: demoPassword,
             useMutableDemoOptions: false,
-            webClientPublicUri: "http://127.0.0.1:3000/",
-            localDemoAutofillValue: "true");
+            webClientPublicUri: "https://demo.example/",
+            demoAutofillValue: "true");
         using var client = factory.CreateHttpsClient();
         await factory.SeedDemoAsync();
 
@@ -254,8 +273,8 @@ public sealed class AuthPkceBehavioralTests
         Assert.True(response.Headers.CacheControl?.NoStore);
         var html = await response.Content.ReadAsStringAsync();
         var credentialAttribute = Regex.Match(
-            html, "<script[^>]*data-local-demo-autofill[^>]*data-credential=\"(?<credential>[^\"]+)\"");
-        Assert.True(credentialAttribute.Success, "The local credential was not supplied.");
+            html, "<script[^>]*data-demo-autofill[^>]*data-credential=\"(?<credential>[^\"]+)\"");
+        Assert.True(credentialAttribute.Success, "The demo credential was not supplied.");
         Assert.True(WebUtility.HtmlDecode(credentialAttribute.Groups["credential"].Value) == demoPassword,
             "The HTML-encoded value must match the seeded password.");
         Assert.False(html.Contains(demoPassword, StringComparison.Ordinal),
@@ -263,7 +282,7 @@ public sealed class AuthPkceBehavioralTests
         Assert.Contains("data-fill-on-load=\"true\"", html);
         Assert.Contains("Filled credentials for Demo User", html);
         Assert.Contains("type=\"password\"", html);
-        var script = ScriptWithAttribute(html, "data-local-demo-autofill");
+        var script = ScriptWithAttribute(html, "data-demo-autofill");
         Assert.Contains("password.value = credential", script);
         Assert.Contains("addEventListener(\"change\"", script);
         Assert.DoesNotMatch("\\b(?:submit|requestSubmit|fetch|localStorage|sessionStorage|cookie)\\b", script);
@@ -271,13 +290,13 @@ public sealed class AuthPkceBehavioralTests
         foreach (var route in new[] { "/Account/Register", "/Account/Verify", "/account/verify/" })
         {
             var accountHtml = await client.GetStringAsync(route);
-            Assert.DoesNotContain("data-local-demo-autofill", accountHtml);
+            Assert.DoesNotContain("data-demo-autofill", accountHtml);
             Assert.False(WebUtility.HtmlDecode(accountHtml).Contains(demoPassword, StringComparison.Ordinal),
-                "Registration and verification must omit the local demo credential.");
+                "Registration and verification must omit the demo credential.");
         }
 
         var verifier = new string('a', 64);
-        var login = await OpenLoginAsync(client, AuthorizePath(verifier, "local-demo-autofill"));
+        var login = await OpenLoginAsync(client, AuthorizePath(verifier, "demo-autofill"));
         var email = factory.ProfileCatalog.LoginSelectorProfiles[0].Email;
         Assert.Equal(email, InputValue(login.Html, "Input_Email"));
         using var responseToLogin = await PostLoginAsync(client, login, email, demoPassword);
@@ -287,34 +306,28 @@ public sealed class AuthPkceBehavioralTests
         using var tokens = await ExchangeCodeAsync(client, code!, verifier);
         Assert.Equal(HttpStatusCode.OK, tokens.StatusCode);
         Assert.False(factory.Logs.Messages.Any(message => message.Contains(demoPassword, StringComparison.Ordinal)),
-            "The local demo credential must never appear in application logs.");
+            "The demo credential must never appear in application logs.");
     }
 
     [Theory]
-    [InlineData(null, "Development", true, "https://localhost/", "http://127.0.0.1:3000/", "https://localhost/")]
-    [InlineData("invalid", "Development", true, "https://localhost/", "http://127.0.0.1:3000/", "https://localhost/")]
-    [InlineData("true", "Testing", true, "https://localhost/", "http://127.0.0.1:3000/", "https://localhost/")]
-    [InlineData("true", "Development", false, "https://localhost/", "http://127.0.0.1:3000/", "https://localhost/")]
-    [InlineData("true", "Development", true, "https://issuer.example/", "http://127.0.0.1:3000/", "https://issuer.example/")]
-    [InlineData("true", "Development", true, "https://localhost/", "https://client.example/", "https://localhost/")]
-    [InlineData("true", "Development", true, "https://localhost/", "http://127.0.0.1:3000/", "https://example.test/")]
-    [InlineData("true", "Development", true, "https://localhost/", "http://127.0.0.1:3000/", "https://localhost:5078/")]
-    [InlineData("true", "Development", true, "https://localhost/", "http://127.0.0.1:3000/", "http://localhost/")]
-    public async Task Local_demo_autofill_omits_credentials_outside_its_local_gate(
-        string? localDemoAutofillValue, string environment, bool demoMode, string issuer, string webOrigin, string requestOrigin)
+    [InlineData(null, true)]
+    [InlineData("invalid", true)]
+    [InlineData("false", true)]
+    [InlineData("true", false)]
+    public async Task Demo_autofill_omits_credentials_unless_demo_mode_opts_in(string? demoAutofillValue, bool demoMode)
     {
         await using var factory = new AuthWebApplicationFactory(
             demoMode: demoMode,
-            environmentName: environment,
+            environmentName: Environments.Production,
             demoPassword: AuthWebApplicationFactory.DemoPassword,
             useMutableDemoOptions: false,
-            webClientPublicUri: webOrigin,
-            localDemoAutofillValue: localDemoAutofillValue,
-            issuer: issuer);
+            webClientPublicUri: "https://demo.example/",
+            demoAutofillValue: demoAutofillValue,
+            issuer: "https://auth.demo.example/");
         using var client = factory.CreateHttpsClient();
 
-        var html = await client.GetStringAsync(new Uri(new Uri(requestOrigin), "/Account/Login"));
-        Assert.DoesNotContain("data-local-demo-autofill", html);
+        var html = await client.GetStringAsync(new Uri(new Uri("https://auth.demo.example/"), "/Account/Login"));
+        Assert.DoesNotContain("data-demo-autofill", html);
         AssertDemoPasswordOmitted(html);
         AssertEmptyInput(html, "Input_Password");
         if (demoMode)
@@ -2188,7 +2201,7 @@ public sealed class AuthWebApplicationFactory : WebApplicationFactory<Program>
     private readonly TimeProvider? timeProvider;
     private readonly string webClientPostLogoutRedirectUri;
     private readonly string webClientPublicUri;
-    private readonly string? localDemoAutofillValue;
+    private readonly string? demoAutofillValue;
     private readonly string issuer;
 
     public AuthWebApplicationFactory(
@@ -2205,7 +2218,7 @@ public sealed class AuthWebApplicationFactory : WebApplicationFactory<Program>
         string webClientPostLogoutRedirectUri = "https://client.example/",
         string webClientPublicUri = "https://client.example/",
         TimeProvider? timeProvider = null,
-        string? localDemoAutofillValue = null,
+        string? demoAutofillValue = null,
         string issuer = "https://localhost/")
     {
         EmailSender = new RecordingEmailSender(deliveryStatus, blockDelivery);
@@ -2219,7 +2232,7 @@ public sealed class AuthWebApplicationFactory : WebApplicationFactory<Program>
         this.webClientPostLogoutRedirectUri = webClientPostLogoutRedirectUri;
         this.webClientPublicUri = webClientPublicUri;
         this.timeProvider = timeProvider;
-        this.localDemoAutofillValue = localDemoAutofillValue;
+        this.demoAutofillValue = demoAutofillValue;
         this.issuer = issuer;
         openIddictCredentials = environmentName == Environments.Development
             ? null
@@ -2241,7 +2254,7 @@ public sealed class AuthWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=unused;Database=unused;Username=unused");
         builder.UseSetting(DemoModeOptions.EnabledKey, demoModeValue);
         builder.UseSetting(DemoModeOptions.PasswordKey, demoPassword);
-        builder.UseSetting(DemoModeOptions.LocalAutofillKey, localDemoAutofillValue);
+        builder.UseSetting(DemoModeOptions.AutofillKey, demoAutofillValue);
         builder.UseSetting("Authentication:Issuer", issuer);
         builder.UseSetting(
             "Authentication:WebClientPostLogoutRedirectUris:0",
@@ -2262,7 +2275,7 @@ public sealed class AuthWebApplicationFactory : WebApplicationFactory<Program>
                 ["Application:SeedReferenceData"] = "false",
                 [DemoModeOptions.EnabledKey] = demoModeValue,
                 [DemoModeOptions.PasswordKey] = demoPassword,
-                [DemoModeOptions.LocalAutofillKey] = localDemoAutofillValue,
+                [DemoModeOptions.AutofillKey] = demoAutofillValue,
                 ["Authentication:Issuer"] = issuer,
                 ["Authentication:WebClientId"] = "saas-web",
                 ["Authentication:WebClientPublicUri"] = webClientPublicUri,

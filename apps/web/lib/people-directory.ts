@@ -12,7 +12,6 @@ import { getBackendBaseUrl, getSessionLookup, getWorkspaceScope } from './sessio
 import { resolveWorkspace, type WorkspaceResolution } from './workspace';
 
 type ReadyWorkspace = Extract<WorkspaceResolution, { kind: 'ready' }>;
-export const peopleRoutes = { client: '/dashboard/clients', staff: '/dashboard/staff' } as const;
 const paths = { client: '/api/clients', staff: '/api/staff' } as const;
 
 export function peopleRole(workspace: ReadyWorkspace): 'Owner' | 'Admin' | 'Member' | null {

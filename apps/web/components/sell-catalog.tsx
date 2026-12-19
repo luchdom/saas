@@ -2,10 +2,11 @@
 
 import { Alert, Box, Button, CircularProgress, Drawer, useMediaQuery } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadCatalogAction } from '../app/dashboard/sell-actions';
-import { type SellPersonChoice } from '../app/dashboard/sell-people-actions';
+import { loadCatalogAction } from '../app/(workspace)/sell/sell-actions';
+import { type SellPersonChoice } from '../app/(workspace)/sell/sell-people-actions';
 import { CatalogQueryLifecycle } from '../lib/catalog-query-lifecycle';
 import { catalogEntryInteraction } from '../lib/catalog-interaction-state';
+import { useOverflowEdges } from './use-overflow-edges';
 import type { PosShop } from '../lib/catalog-management-contracts';
 import { CurrentSale, type SalePickerTarget } from './current-sale';
 import { ParkedSales } from './parked-sales';
@@ -17,15 +18,17 @@ import { matchesSaleTarget, saleMoney, saleUnits, type SaleCommand, type SaleTar
 import { CatalogTile } from './catalog-tile';
 import {
   AddIcon, BarcodeIcon, CatalogIcon, ListIcon, ParkedSaleIcon,
-  RegisterIcon, ScheduleIcon, SearchIcon, SellIcon, ShoppingBagIcon
+  RegisterIcon, ScheduleIcon, SellIcon, ShoppingBagIcon
 } from './pos-icons';
 import { EmptyState } from './ui/empty-state';
 import { ErrorState } from './ui/error-state';
 import { LoadingState } from './ui/loading-state';
+import { SearchField } from './ui/search-field';
+import { useCatalogView } from './use-catalog-view';
 import {
-  resolveCatalogView,
   catalogPageRange,
   forbiddenCatalogPresentation,
+  isLowStockMetadata,
   type CatalogItem,
   type CatalogItemType,
   type CatalogPage,
@@ -36,7 +39,6 @@ import {
 import styles from './sell-catalog.module.css';
 
 const PAGE_SIZE = 24 as const;
-const VIEW_STORAGE_KEY = 'saas.sell-catalog-view';
 const saleDateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 const tabs: ReadonlyArray<{ type: CatalogItemType; label: string }> = [
   { type: 'Product', label: 'Products' },
@@ -122,7 +124,7 @@ function CatalogEntry({ item, view, showType, onSelect, status, canAdd }: Readon
           {item.name}
           {showType ? <span className={styles.typeBadge} data-type={item.type}>{typeLabel(item.type)}</span> : null}
         </span>
-        <span className={styles.metadata} data-low-stock={item.metadata?.toLowerCase() === 'low stock' || undefined}>
+        <span className={styles.metadata} data-low-stock={(supported && item.isAvailable && isLowStockMetadata(item.metadata)) || undefined}>
           {!supported ? 'Unavailable for sale' : item.isAvailable ? item.metadata ?? item.description : 'Unavailable'}
         </span>
       </span>
@@ -151,12 +153,13 @@ export function SellCatalog({
   accountName: string;
   demoMode: boolean;
 }>) {
+  const [tabsRef, tabEdges] = useOverflowEdges<HTMLDivElement>();
   const initialPage = initialResult.outcome === 'accepted' ? initialResult.data : null;
   const [catalog, setCatalog] = useState<CatalogPage | null>(initialPage);
   const [catalogStatus, setStatus] = useState<CatalogStatus>(initialResult.outcome === 'accepted' ? 'ready' : initialResult.outcome);
   const [query, setQuery] = useState<CatalogQuery>({ type: 'Product', search: '', page: 1, pageSize: PAGE_SIZE });
   const [searchInput, setSearchInput] = useState('');
-  const [view, setView] = useState<CatalogView>(resolveCatalogView(null, initialPage?.defaultView));
+  const [view, persistView] = useCatalogView(initialPage?.defaultView);
   const draftEnabled = peopleEnabled && initialResult.outcome !== 'forbidden';
   const sale = useSavedSale(draftEnabled, { tenantId, scope: workspaceScope, registerId: shop?.registerId ?? null });
   const draftDenied = draftEnabled && sale.response?.outcome === 'forbidden';
@@ -201,26 +204,9 @@ export function SellCatalog({
   }, [catalogStatus, draftDenied, loseAccess]);
 
   useEffect(() => {
-    if (!initialPage) return;
-    try {
-      const stored = window.localStorage.getItem(VIEW_STORAGE_KEY);
-      const next = resolveCatalogView(stored, initialPage.defaultView);
-      if (stored !== null && stored !== next && process.env.NODE_ENV === 'development') console.warn('Ignoring an invalid Sell catalog view preference.');
-      setView(next);
-    } catch {
-      setView(resolveCatalogView(null, initialPage.defaultView));
-    }
-  }, [initialPage]);
-
-  useEffect(() => {
     setDateLabel(saleDateFormat.format(new Date()));
     return () => { if (searchTimer.current !== null) window.clearTimeout(searchTimer.current); };
   }, []);
-
-  function persistView(next: CatalogView) {
-    setView(next);
-    try { window.localStorage.setItem(VIEW_STORAGE_KEY, next); } catch { /* Device preference is optional. */ }
-  }
 
   async function load(next: CatalogQuery, focusResults = false) {
     const sequence = ++requestSequence.current;
@@ -372,7 +358,7 @@ export function SellCatalog({
   const blockedContent = register ? null : <Box sx={{ p: 2 }}>
     {beforeLoad ?? (sale.response?.outcome === 'unconfigured' ? <ErrorState message="Ask a shop manager to set up a register for this location." />
       : sale.response?.outcome === 'forbidden' || status === 'forbidden' ? <ErrorState message={peopleEnabled ? 'Current sale access changed.' : 'Current sale requires an authorized shop account.'}
-        actionLabel={peopleEnabled ? 'Reopen Sell' : undefined} actionHref={peopleEnabled ? '/dashboard' : undefined} />
+        actionLabel={peopleEnabled ? 'Reopen Sell' : undefined} actionHref={peopleEnabled ? '/sell' : undefined} />
         : <Alert severity="error" action={<Button color="inherit" onClick={sale.retry}>Try again</Button>}>Couldn't load the current sale.</Alert>)}
   </Box>;
   const ticketProps = {
@@ -387,7 +373,7 @@ export function SellCatalog({
         <div className={styles.titleRow}>
           <div>
             <h1>New Sale</h1>
-            {status !== 'forbidden' ? <p>{[dateLabel, tenantName, shop?.locationName, shop?.registerName, accountName].filter(Boolean).join(' · ')}{demoMode ? <span className={styles.demoLabel} title="Sample data may be reset"> · Demo data</span> : null}</p> : null}
+            {status !== 'forbidden' ? <p>{[dateLabel, tenantName, shop?.locationName, shop?.registerName, accountName].filter(Boolean).join(' · ')}</p> : null}
           </div>
           <div className={styles.headActions}>
             <button type="button" disabled aria-label="Scan barcode, unavailable" title="Scan barcode is unavailable"><BarcodeIcon /></button>
@@ -408,21 +394,18 @@ export function SellCatalog({
             </button>
           </div>
         </div>
-        <div className={styles.search}>
-          <SearchIcon />
-          <input
-            ref={searchField}
-            type="search"
-            aria-label="Search catalog"
-            placeholder={livePilot ? 'Search products and services…' : 'Search products, services, gift cards…'}
-            value={searchInput}
-            onChange={event => changeSearch(event.target.value)}
-            disabled={!searchEnabled}
-            maxLength={100}
-          />
-        </div>
+        <SearchField
+          className={styles.search}
+          ref={searchField}
+          label="Search catalog"
+          placeholder={livePilot ? 'Search products and services…' : 'Search products, services, gift cards…'}
+          value={searchInput}
+          onChange={event => changeSearch(event.target.value)}
+          disabled={!searchEnabled}
+          maxLength={100}
+        />
         <div className={styles.tabsRow}>
-          <div className={styles.tabs} role="group" aria-label="Catalog types">
+          <div ref={tabsRef} className={styles.tabs} data-overflow-start={tabEdges.start || undefined} data-overflow-end={tabEdges.end || undefined} role="group" aria-label="Catalog types">
             {tabs.filter(tab => !livePilot || tab.type === 'Product' || tab.type === 'Service').map(tab => (
               <button
                 type="button"
@@ -430,6 +413,7 @@ export function SellCatalog({
                 data-type={tab.type}
                 aria-pressed={currentType === tab.type}
                 disabled={!catalogReady}
+                onFocus={event => { if (event.currentTarget.matches(':focus-visible')) event.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }}
                 onClick={() => changeType(tab.type)}>
                 <span className={styles.tabDot} />{tab.label}
               </button>
@@ -452,7 +436,7 @@ export function SellCatalog({
       </div>
 
       {!catalog && status === 'loading' ? <LoadingState label="Loading catalog" /> : null}
-      {status === 'forbidden' ? <ErrorState message="Catalog access changed or this tab is showing a previous shop." actionLabel="Reopen Sell" actionHref="/dashboard" /> : null}
+      {status === 'forbidden' ? <ErrorState message="Catalog access changed or this tab is showing a previous shop." actionLabel="Reopen Sell" actionHref="/sell" /> : null}
       {status === 'retry' ? <Alert severity="error" action={<Button color="inherit" onClick={() => void load(query)}>Try again</Button>}>Couldn’t load the catalog. Check your connection and try again.</Alert> : null}
       {catalog && status !== 'forbidden' && status !== 'retry' ? <>
         {noMatches ? <div className={styles.emptyWithAction}><EmptyState title={`No matches for “${query.search}”`} description={livePilot ? 'Try another product or service name.' : 'Try another catalog item name.'} /><Button variant="outlined" onClick={clearSearch}>Clear search</Button></div> : null}

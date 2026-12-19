@@ -1,4 +1,4 @@
-.pickerRow {
+button.pickerRow {
   width: 100%;
   min-height: 54px;
   gap: 11px;
@@ -39,6 +39,22 @@
 .pickerCheck {
   flex-shrink: 0;
   color: var(--aura-brand);
+}
+
+.walkInIcon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--aura-surface-3);
+  color: var(--aura-text-2);
+}
+
+.walkInIcon svg {
+  width: 18px;
+  height: 18px;
 }
 
 .directory {
@@ -85,11 +101,6 @@
 
 .search {
   width: min(100%, 380px);
-}
-
-.search :global(.MuiOutlinedInput-root) {
-  min-height: 44px;
-  background: var(--aura-surface-2);
 }
 
 .body {
@@ -200,7 +211,6 @@
   display: grid;
   min-width: 0;
   gap: 14px;
-  padding-block: 6px 2px;
 }
 
 .fieldsRow {
@@ -210,17 +220,67 @@
 }
 
 .legend {
+  color: var(--aura-text-2);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .choices {
   gap: 8px;
 }
 
-.choices button[aria-pressed='true'] {
+.choices button:focus-visible {
   outline: 2px solid var(--aura-brand);
   outline-offset: 1px;
+}
+
+.tagChoice:global(.MuiToggleButton-root) {
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: 9px;
+  background: var(--aura-surface-2);
+  color: var(--aura-text);
+  font-size: 13px;
+  font-weight: 650;
+  text-transform: none;
+}
+
+.choices .tagChoice:global(.Mui-selected),
+.choices .tagChoice:global(.Mui-selected):hover {
+  border-color: var(--aura-brand);
+  background: var(--aura-brand);
+  color: var(--aura-palette-primary-contrastText);
+}
+
+.swatch:global(.MuiIconButton-root) {
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+}
+
+.swatch > span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 9px;
+}
+
+.swatch[aria-pressed='true'] > span {
+  outline: 2px solid var(--aura-text);
+  outline-offset: 1px;
+}
+
+.swatch svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (pointer: coarse) {
+  .tagChoice:global(.MuiToggleButton-root) { min-height: 44px; }
 }
 
 @media (max-width: 640px) {

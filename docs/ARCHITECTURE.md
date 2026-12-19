@@ -31,8 +31,10 @@ The repo now includes a standalone web app under `apps/web`:
 
 - Next.js App Router
 - MUI theme and shell
-- public, server-rendered and session-agnostic landing at `/` with hosted sign-in and a protected workspace at `/dashboard`
-- authenticated `/dashboard` shell with server-authorized merchant context, responsive POS navigation, tenant-scoped Sell, Catalog, Clients and Staff
+- public, server-rendered and session-agnostic landing at `/` with hosted
+  sign-in and a protected POS entry at `/sell`
+- shared workspace shell with server-authorized merchant context and
+  responsive navigation for Sell, Clients, Staff, Catalog, Members and Profile
 - local development `/design-system` catalogue for shared UI and sample states
 - server-side backend adapter in `apps/web/lib/backend.ts`
 - server-owned PKCE and encrypted cookie session boundary in `apps/web/lib/session.ts`
@@ -45,7 +47,11 @@ Frontend PostHog access is isolated behind `apps/web/lib/analytics.ts` and one r
 
 The intended browser flow is Authorization Code + PKCE with account UI hosted by the authorization server:
 
-1. The public `/` landing starts hosted **Sign in** and **Create an account** without loading protected data. Direct `/dashboard` access resumes a valid app session or renders the POS gateway. A server route clears malformed, partial or expired sessions and shows a generic recovery message.
+1. The public `/` landing starts hosted **Sign in** and **Create an account**
+   without loading protected data. Direct `/sell` access resumes a
+   valid session or sends the visitor to the public landing. A server route
+   clears malformed, partial or expired sessions before landing shows the
+   recovery message.
 2. Sign in or Create account starts a server-owned Next.js transaction with a validated local return location. Next.js redirects the browser to `/connect/authorize` with PKCE, state, and nonce; Create account hands that authorization request to the server-hosted `/Account/Register` route.
 3. The authorization server challenges unauthenticated users to its server-rendered `/Account/Login` Razor Page.
 4. Credentials are posted only to the authorization server, which creates its ASP.NET Core Identity cookie and resumes authorization.
@@ -67,10 +73,12 @@ The arbitrary user/tenant/role picker remains only as visibly labeled local scaf
 ### Published demo mode
 
 By default, the demo selector fills the profile email and the operator
-supplies the password. Development can also opt in to filling the disposable
-demo password when both configured origins are loopback and the request
-matches the configured issuer's scheme and authority. Those login responses
-use `Cache-Control: no-store`. Use a dedicated database for sample data.
+supplies the password. A public sample-data demo can set
+`SAAS_DEMO_AUTOFILL=true` so that picking a profile also fills the demo
+password, on any host. Every visitor to the sign-in page then receives the
+demo password, so use it only with a disposable password and fictional data.
+Those login responses use `Cache-Control: no-store`, and the password never
+appears in logs. Use a dedicated database for sample data.
 [Local environment settings](LOCAL-DEVELOPMENT.md#use-fictional-demo-data)
 
 The application permits deterministic sample data in a published boilerplate demonstration only when `SAAS_DEMO_MODE` is explicitly enabled. Demo tenants, memberships, Identity accounts, roles, subscriptions, and feature records are isolated from real environments and contain no sensitive data. Seeded demo accounts authenticate through the same server-hosted Identity + PKCE flow described above.
@@ -175,6 +183,27 @@ Use request completion logs and the returned correlation ID to diagnose
 validations or permission failures. Catalog audit records capture operation,
 actor and merchant, with no form values. Use the existing scoped
 [observability tools](OBSERVABILITY.md#verification).
+
+### Shared signed-in layout
+
+The workspace pages use `/sell`, `/clients`, `/staff`, `/catalog`,
+`/members`, and `/profile`. The former dashboard URLs redirect to these
+paths. The signed-in layout renders the sidebar, top bar and main content
+outlet once. Each page supplies its content and verified workspace
+presentation. The route loading and error boundaries replace only the main
+content. Use shared layout and page components for new workspace pages.
+
+The layout and pages can share the workspace lookup within one server render.
+Protected pages and actions continue to authorize data access on the server.
+When a page arrives for a different session or business scope, the main
+content waits for a refreshed layout. The in-memory Sell draft lives above
+the outlet, so the selected item survives a visit to Clients and back.
+Changing the authorized scope resets that draft.
+
+The Profile Businesses card submits through the same server-authorized
+switch form as the top bar. Sell and Profile read and write the same
+browser preference for Card or List view. The preference controls the
+display on that device.
 
 ### Client and staff profiles
 

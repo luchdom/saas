@@ -1,0 +1,236 @@
+.motionSample {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  color: var(--aura-text-3);
+}
+
+.motionSample small {
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.floatCard {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 14px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius);
+  background: var(--aura-surface);
+  box-shadow: var(--aura-shadow-large);
+  animation: float 6s ease-in-out infinite;
+}
+
+.floatCard strong {
+  display: block;
+  color: var(--aura-text);
+  font-size: 16px;
+}
+
+.floatIcon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--aura-success-tint);
+  color: var(--aura-text);
+  font-size: 18px;
+}
+
+.liveDot,
+.demoPill > span {
+  display: block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-success);
+}
+
+.liveDot {
+  margin: 13px;
+  animation: pulseRing 2.2s infinite;
+}
+
+.shimmer {
+  background: linear-gradient(100deg, var(--aura-brand) 0%, #a07bff 28%, #ff7a59 55%, var(--aura-brand) 82%, #a07bff 100%);
+  background-size: 220% auto;
+  background-clip: text;
+  color: transparent;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  animation: shimmer 7s linear infinite;
+}
+
+.orbs {
+  position: relative;
+  height: 188px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--aura-radius);
+}
+
+.orbs span {
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  border-radius: var(--aura-radius-pill);
+  filter: blur(38px);
+  opacity: 0.48;
+  animation: drift 22s ease-in-out infinite;
+}
+
+.orbs span:nth-child(1) {
+  inset: -55px auto auto -25px;
+  background: radial-gradient(circle, var(--aura-brand), transparent 70%);
+}
+
+.orbs span:nth-child(2) {
+  inset: -20px -35px auto auto;
+  background: radial-gradient(circle, #ff7a59, transparent 70%);
+  animation-duration: 27s;
+  animation-direction: reverse;
+}
+
+.orbs span:nth-child(3) {
+  inset: auto auto -75px 42%;
+  background: radial-gradient(circle, var(--aura-success), transparent 70%);
+  animation-duration: 31s;
+}
+
+.marquee {
+  overflow: hidden;
+  padding-block: 22px;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  animation: marquee 26s linear infinite;
+}
+
+.trackItems {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+  padding-inline-end: 44px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--aura-text-3);
+  font-size: 16.5px;
+  font-weight: 750;
+}
+
+.brand::before {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: currentColor;
+  opacity: 0.5;
+  content: '';
+}
+
+.revealRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+  gap: 12px;
+}
+
+.revealBox,
+.shakeTarget {
+  display: grid;
+  min-height: 52px;
+  place-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-small);
+  background: var(--aura-surface);
+  box-shadow: var(--aura-shadow-small);
+  color: var(--aura-text-2);
+  text-align: center;
+}
+
+.revealRow[data-revealed='true'] .revealBox {
+  animation: slideUpIn 600ms backwards;
+}
+
+.shakeTarget[data-shaken='true'] {
+  border-color: var(--aura-danger);
+  animation: shake 400ms ease-in-out;
+}
+
+.demoPill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid var(--aura-border);
+  border-radius: var(--aura-radius-pill);
+  background: var(--aura-surface);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.demoPill > span {
+  animation: pulse 1.7s infinite;
+}
+
+.motion[data-paused='true'] [data-ambient] {
+  animation-play-state: paused;
+}
+
+@keyframes float {
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--aura-success) 50%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 12px transparent; }
+}
+
+@keyframes shimmer {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+
+@keyframes drift {
+  33% { transform: translate(40px, -30px) scale(1.08); }
+  66% { transform: translate(-30px, 20px) scale(0.95); }
+}
+
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+@keyframes slideUpIn {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes shake {
+  20%, 60% { transform: translateX(-3px); }
+  40%, 80% { transform: translateX(3px); }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion [data-ambient],
+  .motion .revealBox,
+  .motion .shakeTarget {
+    animation: none !important;
+  }
+}

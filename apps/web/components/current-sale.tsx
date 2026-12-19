@@ -2,7 +2,7 @@
 
 import { Button, IconButton } from '@mui/material';
 import { useEffect, useRef, type ReactNode } from 'react';
-import type { CatalogItem } from '../lib/catalog-contracts';
+import { isLowStockMetadata, type CatalogItem } from '../lib/catalog-contracts';
 import { saleMoney, saleUnits, tipPresets, tipPreview, type SaleCommand, type SaleTicket } from '../lib/sale-draft-contracts';
 import { CatalogTile } from './catalog-tile';
 import { ClientTagBadge } from './people/client-tag';
@@ -110,7 +110,7 @@ export function CurrentSale({
                 thumbnail={item?.icon || item?.tileColor
                   ? <CatalogTile className={styles.thumbnail} type={line.type} icon={item.icon} color={item.tileColor} />
                   : <span className={styles.thumbnail} data-type={line.type}>{service ? <ScheduleIcon /> : <CatalogIcon />}</span>}
-                metadata={item?.metadata}
+                metadata={line.available && isLowStockMetadata(item?.metadata) ? <span className={styles.lowStock}>{item?.metadata}</span> : item?.metadata}
                 badge={<PosBadge>{line.type}</PosBadge>}
                 amount={<span className={styles.money}>{saleMoney(line.total)}</span>}
                 unavailable={!line.available} unavailableLabel="Item unavailable"
